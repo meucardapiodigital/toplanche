@@ -159,6 +159,12 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .edban>span{display:block;font-weight:900;color:var(--gold2)}.edban small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .edbt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 #trkBtn.fim .dot{background:#8a7a68;animation:none}
+.trkz.av{background:var(--gold);color:#2b0803}
+#moto{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(20,3,0,.86)}#moto.show{display:flex}
+#moto .cx{width:100%;max-width:360px;text-align:center;padding:26px 20px 20px;border-radius:24px;background:#2b0803;border:2px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.7);color:#fff}
+#moto .mt{font-size:84px;line-height:1.1;display:inline-block;animation:motoB .35s infinite alternate}@keyframes motoB{from{transform:translateX(-7px) rotate(-5deg)}to{transform:translateX(7px) rotate(4deg)}}
+#moto b{display:block;margin:10px 0 6px;font-size:25px;line-height:1.15;color:var(--gold2)}#moto p{margin:0 0 18px;font-size:15.5px;line-height:1.45}
+#moto button{width:100%;padding:15px;border:0;border-radius:14px;background:var(--zap);color:#fff;font-weight:800;font-size:16px}
 /* ================= IDENTIDADE TOP LANCHE VICTÓRIA (vermelho, amarelo e café da arte) ================= */
 :root{--verm:#e30000;--verm2:#b40000;--am:#ffd90f;--cafe:#3a0d05;--tit:"Lilita One","Arial Black",sans-serif;--slab:"Alfa Slab One","Lilita One",serif;--faixa:26px}
 html{scroll-padding-top:66px}
@@ -822,10 +828,35 @@ const subS=(x,k)=>k==="preparo"?"A cozinha já está preparando o seu pedido.":k
 function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(), t=a.currentTime; [880,1320].forEach((f,i)=>{ const o=a.createOscillator(),g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001,t+i*.18); g.gain.exponentialRampToValueAtTime(.25,t+i*.18+.02); g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.3); o.start(t+i*.18); o.stop(t+i*.18+.32); }); }catch(e){} }
 function meusLer(){ let l=lsG(MK); if(!Array.isArray(l)) l=[]; const v=lsG("toplanche_pedido"); if(v&&v.id&&!l.some(m=>m.id===v.id)) l.push({id:v.id,num:v.num,t:Date.now()}); lsS("toplanche_pedido",null);
   const lim=Date.now()-36*3600e3; return l.filter(m=>m&&m.id&&(m.t||0)>lim).slice(-8); }
-function meusSalva(){ lsS(MK,MEUS.map(({id,num,t,alt,can})=>({id,num,t,alt,can}))); }
+function meusSalva(){ lsS(MK,MEUS.map(({id,num,t,alt,can,st})=>({id,num,t,alt,can,st}))); }
+/* ---- 🛵 "Saiu para entrega": buzina de moto + vibração + aviso na tela + notificação do celular ---- */
+const acx=()=>{ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(); if(a.state!=="running") a.resume().catch(()=>{}); return a; }catch(e){ return null; } };
+["pointerdown","touchend","keydown"].forEach(v=>document.addEventListener(v,acx,{passive:true}));   /* o navegador só libera som depois de um toque */
+function buzina(a,t){ const s=a.createGain(), f=a.createBiquadFilter(), c=a.createDynamicsCompressor(); f.type="peaking"; f.frequency.value=1900; f.Q.value=.8; f.gain.value=9; s.connect(f); f.connect(c); c.connect(a.destination); s.gain.setValueAtTime(0,t);
+  [[0,.15],[.23,.15],[.5,.55]].forEach(([i,d])=>{ s.gain.setValueAtTime(0,t+i); s.gain.linearRampToValueAtTime(.3,t+i+.012); s.gain.setValueAtTime(.3,t+i+d-.03); s.gain.linearRampToValueAtTime(0,t+i+d); });
+  [[415,"sawtooth"],[421,"square"],[523,"sawtooth"]].forEach(([h,w])=>{ const o=a.createOscillator(); o.type=w; o.frequency.value=h; o.connect(s); o.start(t); o.stop(t+1.1); }); }
+const tocaBuz=()=>{ const a=acx(); if(!a||a.state!=="running") return false; buzina(a,a.currentTime+.02); return true; };
+const vibra=p=>{ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }, VIB=[150,80,150,120,550];
+const podeNot=()=>"Notification" in window&&"serviceWorker" in navigator;
+let AVON=false, MOTOT=null, MOTOOK=false, TELA=null;
+const temEntrega=()=>MEUS.some(m=>{ const x=TRKS[m.id]; return ativo(x)&&x.modo==="entrega"&&x.status!=="saiu"; });
+async function telaAcesa(){ try{ if(AVON&&temEntrega()&&!document.hidden){ if(!TELA&&navigator.wakeLock){ TELA=await navigator.wakeLock.request("screen"); TELA.addEventListener("release",()=>{ TELA=null; }); } } else if(TELA) await TELA.release(); }catch(e){} }
+document.addEventListener("visibilitychange",telaAcesa);
+async function ligaAviso(){ AVON=true; acx(); setTimeout(tocaBuz,60); vibra(VIB); desenhaTrk(); telaAcesa();
+  if(podeNot()){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); if(Notification.permission==="default") await Notification.requestPermission(); }catch(e){} }
+  desenhaTrk(); telaAcesa(); aviso("🔔 Pronto! É esta buzina que toca quando o lanche sair"); }
+async function notifica(x,id){ if(!podeNot()||Notification.permission!=="granted") return;
+  try{ await navigator.serviceWorker.register("sw.js"); const r=await navigator.serviceWorker.ready;
+    await r.showNotification("🛵 Seu pedido saiu para entrega!",{ body:`Pedido #${x.num}: o entregador já está a caminho. Fique de olho no portão!`, icon:new URL("img/logo.jpg",location.href).href, tag:"saiu-"+id, renotify:true, requireInteraction:true, vibrate:VIB, data:{id} }); }catch(e){} }
+function motoFim(){ clearInterval(MOTOT); MOTOT=null; vibra(0); if(!MOTOOK) tocaBuz(); $("#moto")?.classList.remove("show"); telaAcesa(); }
+function saiuEntrega(x,id){ let b=$("#moto"); if(!b){ b=document.createElement("div"); b.id="moto"; b.setAttribute("role","alertdialog"); b.setAttribute("aria-label","Pedido saiu para entrega"); document.body.appendChild(b); }
+  b.innerHTML=`<div class="cx"><span class="mt">🛵</span><b>Seu pedido saiu para entrega!</b><p>Pedido #${esc(x.num)}: o entregador já está a caminho. Fique de olho no portão! 😋</p><button type="button">Ok, estou esperando!</button></div>`;
+  b.classList.add("show"); b.querySelector("button").onclick=motoFim; TRKSEL=id; show("#trk");
+  clearInterval(MOTOT); MOTOOK=false; let n=0; const bate=()=>{ if(tocaBuz()) MOTOOK=true; vibra(VIB); if(++n>=8){ clearInterval(MOTOT); MOTOT=null; } }; bate(); MOTOT=setInterval(bate,3500); notifica(x,id); }
 function vigia(m){ if(!TRKW[m.id]) TRKW[m.id]=DB.ouvir(m.id,x=>{ const ant=ULT[m.id]; TRKS[m.id]=x;
-    if(x&&ant&&ant!==x.status){ const st=STATUS[x.status]||STATUS.recebido; aviso(`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
-    if(x) ULT[m.id]=x.status; desenhaTrk(); });
+    if(x&&x.status==="saiu"&&(ant||m.st)&&(ant||m.st)!=="saiu") saiuEntrega(x,m.id);
+    else if(x&&ant&&ant!==x.status){ if(!ativo(x)&&MOTOT) motoFim(); const st=STATUS[x.status]||STATUS.recebido; aviso(`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
+    if(x){ ULT[m.id]=x.status; if(m.st!==x.status){ m.st=x.status; meusSalva(); } } desenhaTrk(); telaAcesa(); });
   if(m.alt&&!ALTW[m.alt]) ALTW[m.alt]=DB.ouvir(m.alt,a=>{ const ant=ALTS[m.alt]&&ALTS[m.alt].status; ALTS[m.alt]=a;
     if(a&&ant&&ant!==a.status){ if(a.status==="aplicada") aviso(`✅ Alteração do pedido #${m.num} confirmada`); else if(a.status==="recusada") aviso(`⚠️ Não deu para alterar o pedido #${m.num}`); }
     desenhaTrk(); });
@@ -846,8 +877,9 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
   const fim=!ativo(x), et=ETAPAS(x.modo), at2=et.indexOf(x.status), st=STATUS[x.status]||STATUS.recebido;
   const al=m&&m.alt?ALTS[m.alt]:null, pend=!!al&&al.status==="recebido", ca=m&&m.can?ALTS[m.can]:null, cPend=!!ca&&ca.status==="recebido"&&x.status!=="cancelado";
   $("#trkB").innerHTML=`${tabs}<div class="trkh ${x.status}"><span class="ic">${st.i}</span><div><b>${labS(x,x.status)}</b><small>${subS(x,x.status)}</small></div></div>
-   ${x.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at2?"done":i===at2?"cur":""}"><span class="b">${i<at2?"✓":STATUS[k].i}</span><span class="tx"><b>${labS(x,k)}</b><small>${x.hist&&x.hist[k]?hmT(x.hist[k]):i===at2+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
-   ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode fechar o cardápio: quando voltar pelo link, seu pedido continua aqui.</div>`:""}
+   ${fim||x.modo!=="entrega"||x.status==="saiu"?"":AVON?`<div class="tnote">🔔 <b>Aviso ligado.</b> Deixe esta tela aberta: a buzina toca quando o seu lanche sair para entrega.${podeNot()&&Notification.permission==="denied"?" As notificações estão bloqueadas neste navegador, então o aviso aparece só aqui.":""}</div>`:`<button class="trkz av" id="avLiga">🔔 Avisar quando sair para entrega</button><small class="edh">Toque e deixe esta tela aberta: toca uma buzina de moto quando o entregador sair.</small>`}
+    ${x.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at2?"done":i===at2?"cur":""}"><span class="b">${i<at2?"✓":STATUS[k].i}</span><span class="tx"><b>${labS(x,k)}</b><small>${x.hist&&x.hist[k]?hmT(x.hist[k]):i===at2+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
+       ${!fim&&!AVON?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Se fechar, é só voltar pelo link: seu pedido continua aqui.</div>`:""}
    ${pend?`<div class="notice trkal">⏳ Sua alteração foi enviada e está aguardando a cozinha confirmar.</div>`:al&&al.status==="recusada"?`<div class="notice trkal">⚠️ Não foi possível alterar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
    ${cPend?`<div class="notice trkal">⏳ Pedido de cancelamento enviado. Em instantes o pedido aparece como cancelado.</div>`:ca&&ca.status==="recusada"&&x.status!=="cancelado"?`<div class="notice trkal">⚠️ Não foi possível cancelar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
    ${x.status==="cancelado"?`<div class="tnote">❌ Pedido cancelado ${x.canceladoPor==="cliente"?"por você":"pelo Top Lanche Victória"}${x.hist&&x.hist.cancelado?" às "+hmT(x.hist.cancelado):""}.</div>`:""}
@@ -861,7 +893,8 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
    <button class="trkz nv" id="trkNovo">🛒 Fazer outro pedido</button>
    ${fim?`<button class="trkrm" data-trem="${TRKSEL}">Tirar este pedido da lista</button>`:""}`; }
 $("#trkBtn").onclick=()=>{ const at=MEUS.slice().reverse().find(m=>ativo(TRKS[m.id])); if(at) TRKSEL=at.id; desenhaTrk(); show("#trk"); };
-document.addEventListener("click",e=>{ const t=e.target.closest("[data-tsel],[data-tedit],[data-tcan],[data-trem],#trkNovo"); if(!t) return;
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-tsel],[data-tedit],[data-tcan],[data-trem],#trkNovo,#avLiga"); if(!t) return;
+  if(t.id==="avLiga"){ ligaAviso(); return; }
   if(t.dataset.tcan){ cancelaPedido(t.dataset.tcan); return; }
   if(t.id==="trkNovo"){ hide(); document.getElementById("s-esp")?.scrollIntoView({behavior:"smooth"}); return; }
   if(t.dataset.tsel){ TRKSEL=t.dataset.tsel; desenhaTrk(); $("#trk").scrollTop=0; return; }

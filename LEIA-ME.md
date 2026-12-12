@@ -31,6 +31,7 @@ Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/m
 - Financeiro e Contador não entraram no menu.
 - **Impressão automática sem janela:** duas vias, cozinha e entrega. Rodar `Instalar-Painel-Top-Lanche.bat` no computador da loja e abrir sempre pelo atalho "Top Lanche - Imprime direto" (Chrome com `--kiosk-printing`, perfil próprio em `%USERPROFILE%\PainelTopLanche`). O app instalado pelo Chrome continua mostrando a janela. No celular, só Bluetooth imprime sem janela. **Não testado em impressora física.**
 - **O cliente não manda mais o pedido pelo WhatsApp:** envia e cai no acompanhamento. O botão "Enviar pelo WhatsApp" só aparece se o sistema não responder.
+- **Saiu para entrega:** no acompanhamento do cliente toca uma buzina de moto, vibra (Android) e mostra o aviso. O cliente toca em "Avisar quando sair para entrega" e deixa a tela aberta. Com a página fechada não chega: isso exige um servidor de notificações. O `sw.js` precisa ficar na mesma pasta do `index.html`.
 - **Aceitar pedido** abre o WhatsApp do cliente com a confirmação e o link `?pedido=ID`, que cai no status. O envio é um toque: sem a API paga do WhatsApp não dá para enviar sozinho.
 - **Condomínios:** em Dados da loja › Bairros, condomínios e taxas (`locais` com `c:1`). Havendo condomínio cadastrado, o cliente só escolhe da lista.
 
