@@ -132,6 +132,7 @@ css.textContent = `
 .grw{display:grid;gap:8px;margin-bottom:8px;align-items:center}
 .grw.t3{grid-template-columns:1.3fr 110px 1.3fr 34px}.grw.b3{grid-template-columns:1.4fr 100px 1.4fr 34px}.grw.a3{grid-template-columns:1fr 1.6fr auto 34px}.grw.l2{grid-template-columns:1fr 120px 34px}
 .gpz{padding:12px;border-radius:14px;border:1px solid var(--ln2,var(--ln));margin-bottom:10px}
+.gbT{margin-bottom:12px}.gbT b{display:block;font-size:17px}.gbT small{color:var(--mu);font-size:13.5px}
 .gpz .top2{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.gpz .top2 input:not([type=checkbox]){flex:1 1 200px;width:auto!important}
 .gfb{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.gfb .big{flex:1 1 200px;width:auto}
 .gck{display:flex!important;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--tx)!important;margin:0!important;white-space:nowrap}.gck input{width:18px;height:18px;accent-color:#16a34a}
@@ -150,7 +151,7 @@ document.head.appendChild(css);
 /* ---------- telas (os botões do menu ficam no painel.html) ---------- */
 $(".mn").insertAdjacentHTML("beforeend", `
 <section id="gLoja" class="gv">
-  <button class="btb" id="gbBair"><span><b>Bairros e taxas</b><small>Escolha onde a loja entrega e o valor da taxa de cada bairro</small></span><em aria-hidden="true">➜</em></button>
+  <button class="btb" id="gbBair"><span><b>Bairros, condomínios e taxas</b><small>Escolha onde a loja entrega e o valor da taxa de cada lugar</small></span><em aria-hidden="true">➜</em></button>
   <div id="glCorpo" class="gfm"><div class="vazio">Carregando…</div></div>
 </section>
 <section id="gCard" class="vw gv">
@@ -160,15 +161,15 @@ $(".mn").insertAdjacentHTML("beforeend", `
 </section>
 <section id="gBair" class="vw gv">
   <div class="ih"><button class="tb" id="gbVolta">← Dados da loja</button></div>
-  <div class="inf">Escreva cada bairro com a sua taxa. O cliente escolhe o bairro no cardápio e a taxa já entra no total. Taxa <b>0</b> é entrega grátis. Bairro que não estiver aqui não aparece para o cliente.</div>
+  <div class="inf">Escreva o nome e a taxa de entrega. O cliente escolhe <b>Casa</b> e vê os bairros, ou <b>Condomínio</b> e vê os condomínios. A taxa já entra no total. Taxa <b>0</b> é entrega grátis.</div>
   <div id="gbLista"><div class="vazio">Carregando…</div></div>
   <div class="gerr" id="gbErr"></div>
-  <div class="gfb"><button class="big" id="gbSalva">Salvar bairros e taxas</button><button class="tb" id="gbGrupo">Novo grupo de locais</button></div>
+  <div class="gfb"><button class="big" id="gbSalva">Salvar endereços e taxas</button></div>
 </section>
 <div id="gMdl" class="mdl"><div class="bx"><div class="mh"><h3 id="gMt"></h3><button class="xx" data-gx aria-label="Fechar">✕</button></div><div id="gMb" class="gfm"></div></div></div>
 <div id="gToast" role="status"></div>`);
 
-const VIEWS = { gcard: ["gCard", "gbCard", "Editar cardápio"], gloja: ["gLoja", "gbLoja", "Dados da loja"], gbair: ["gBair", "gbLoja", "Bairros e taxas"] };
+const VIEWS = { gcard: ["gCard", "gbCard", "Editar cardápio"], gloja: ["gLoja", "gbLoja", "Dados da loja"], gbair: ["gBair", "gbLoja", "Bairros, condomínios e taxas"] };
 const M0 = mostra;
 mostra = function (v) {
   const g = VIEWS[v]; M0(g ? "__g" : v);
@@ -441,14 +442,16 @@ function abreBair(re) {
   if (!M) { $("#gbLista").innerHTML = `<div class="vazio">Carregando…</div>`; return; }
   if (re && BF && VIEW === "gbair" && document.activeElement && document.activeElement.closest && document.activeElement.closest("#gBair")) return; /* não atrapalha quem está digitando */
   BF = clone(M.locais || []).map(G => ({ g: G.g, c: !!G.c, l: (G.l || []).map(x => Array.isArray(x) ? [x[0], x[1]] : [x, G.t || 0]) }));
+  /* sempre duas listas: bairros e condomínios */
+  BF = [false, true].map(c => ({ c, g: (BF.find(G => G.c === c) || {}).g || (c ? "Condomínios" : "Bairros atendidos"), l: BF.filter(G => G.c === c).flatMap(G => G.l) })); BF.forEach(G => { if (!G.l.length) G.l.push(["", ""]); });
   desenhaBF();
 }
-function leBF() { if (!$("#gbLista .gpz")) return; BF = $$("#gbLista .gpz").map(b => ({ g: b.querySelector(".gg").value, c: b.querySelector(".gc").checked, l: [...b.querySelectorAll(".grw")].map(r => [r.querySelector(".t1").value, r.querySelector(".t2").value]) })); }
+function leBF() { if (!$("#gbLista .gpz")) return; BF = $$("#gbLista .gpz").map((b, i) => ({ g: BF[i].g, c: BF[i].c, l: [...b.querySelectorAll(".grw")].map(r => [r.querySelector(".t1").value, r.querySelector(".t2").value]) })); }
 function desenhaBF() {
   $("#gbErr").textContent = "";
-  $("#gbLista").innerHTML = BF.map((G, gi) => `<div class="gpz"><div class="top2"><input class="gg" value="${esc(G.g)}" placeholder="Nome do grupo (ex.: Condomínios)"><label class="gck"><input type="checkbox" class="gc"${G.c ? " checked" : ""}> Condomínio (pede bloco e apto)</label><button type="button" class="gx rm" data-bgdel="${gi}">Tirar grupo</button></div>
+  $("#gbLista").innerHTML = BF.map((G, gi) => `<div class="gpz"><div class="gbT"><b>${G.c ? "Condomínios" : "Bairros"}</b><small>${G.c ? "Coloque só o nome do condomínio e a taxa. O cliente informa o bloco e o apartamento." : "O cliente informa a rua e o número da casa."}</small></div>
     ${G.l.map((x, ii) => `<div class="grw l2"><input class="t1" value="${esc(x[0])}" placeholder="${G.c ? "Nome do condomínio" : "Nome do bairro"}"><input class="t2" inputmode="decimal" value="${x[1] === "" ? "" : esc(typeof x[1] === "number" ? R2(x[1]) : x[1])}" placeholder="Taxa R$"><button type="button" class="gx rm" data-bidel="${gi}|${ii}" aria-label="Tirar">✕</button></div>`).join("")}
-    <button type="button" class="gx" data-biadd="${gi}">Adicionar ${G.c ? "condomínio" : "bairro"}</button></div>`).join("") || `<div class="vazio">Nenhum local de entrega. Toque em Novo grupo.</div>`;
+    <button type="button" class="gx" data-biadd="${gi}">Adicionar ${G.c ? "condomínio" : "bairro"}</button></div>`).join("");
 }
 async function salvaBF() {
   leBF(); const err = t => { $("#gbErr").textContent = t; }, out = [], vistos = new Set();
@@ -463,7 +466,7 @@ async function salvaBF() {
   }
   if (!out.length) return err("Deixe pelo menos um local de entrega.");
   const m = clone(M); m.locais = out; const b = $("#gbSalva"); b.disabled = true;
-  if (await salvaMenu(m, "Bairros e taxas salvos: o cardápio já mostra")) { BF = null; abreBair(); }
+  if (await salvaMenu(m, "Endereços e taxas salvos: o cardápio já mostra")) { BF = null; abreBair(); }
   b.disabled = false;
 }
 

@@ -637,8 +637,8 @@ body .mn .top,body.claro .mn .top{background:var(--mbg)!important}
     <div><b>Se a impressora não aparecer na lista:</b><br>1️⃣ Ligue a impressora e deixe perto do aparelho.<br>2️⃣ <b>Pareie a impressora</b> no Bluetooth do celular ou do computador (Configurações › Bluetooth › parear; se pedir senha, use <b>0000</b> ou <b>1234</b>).<br>3️⃣ No celular Android, deixe a <b>Localização</b> ligada e permita "Dispositivos por perto" para o Chrome.<br>4️⃣ Volte aqui e toque em <b>Buscar impressora Bluetooth</b>. Escolha a impressora uma vez só: depois as comandas saem sozinhas, sem perguntar nada.</div></div>
   <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><ol>
     <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
-    <li>Feche o Chrome. Clique com o botão direito no atalho do Chrome › <b>Propriedades</b>. No campo <b>Destino</b>, no final (depois das aspas), dê um espaço e escreva <code>--kiosk-printing</code>. Clique em OK.</li>
-    <li>Abra o painel por esse atalho. Pronto: as comandas saem direto na bobina, sem aparecer nenhuma janela.</li></ol></details>
+    <li><a href="Instalar-Painel-Top-Lanche.bat" download style="color:#257de0;font-weight:700">Baixe o instalador do atalho</a> e dê dois cliques nele. Ele cria na área de trabalho o atalho <b>Top Lanche · Imprime direto</b>.</li>
+    <li>Abra o painel sempre por esse atalho e entre com a senha (só na primeira vez). As comandas saem direto, sem nenhuma janela. Pelo navegador comum ou pelo aplicativo instalado pelo Chrome, a janela continua aparecendo.</li></ol></details>
 </div></div>
 <div id="bob" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="bobK"><rect x="0" y="25.5" width="48" height="23"/></clipPath></defs><rect x="10" y="9" width="28" height="9" rx="3" fill="#b47a00"/><rect x="5" y="14" width="38" height="17" rx="5" fill="#d4aa5c"/><g clip-path="url(#bobK)"><g class="pp"><path d="M14 22h20v20l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6z" fill="#fff"/><path d="M17 30h14M17 33.5h10M17 37h12" stroke="#9a8a7a" stroke-width="1.3"/></g></g><rect x="11" y="24" width="26" height="2.6" rx="1.3" fill="#5e0508"/><circle cx="37.5" cy="19" r="1.8" fill="#22c55e"/></svg><div><b id="bobT">Imprimindo na bobina</b><small id="bobS"></small></div><button id="bobC" style="display:none">Conectar</button></div>
 <div id="mCalc" class="mdl"><div class="bx"><div class="mh"><h3>Dividir conta · #<span id="cNum"></span></h3><button class="xx" data-fecha="mCalc" aria-label="Fechar">✕</button></div>
@@ -794,7 +794,7 @@ $$(".lgi").forEach((e,i)=>{ e.className="lgi lgimg"+(i===0?" pop":""); e.innerHT
 const COLS=[["recebido","Novos"],["preparo","Em preparo"],["pronto","Prontos"],["saiu","Saiu para entrega"]];
 let PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
 /* ---------- impressão automática (comanda direto na cozinha) ---------- */
-let AUTO=false; try{ AUTO=localStorage.getItem("painel_autoprint")==="1"; }catch(e){}
+let AUTO=false; try{ const a=localStorage.getItem("painel_autoprint"); AUTO=a===null?/[?&]direto=1/.test(location.search):a==="1"; }catch(e){} /* ?direto=1: aberto pelo atalho que imprime sem janela, já começa ligado */
 const IMPRESSOS=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
 function desenhaAuto(){ const b=$("#bAuto"); b.classList.toggle("lig",AUTO); b.setAttribute("aria-pressed",AUTO); const n=$("#nImp"); if(n) n.textContent=AUTO?"automática":""; }
 function filaImprime(p){ if(IMPRESSOS.has(p.id)) return; IMPRESSOS.add(p.id); FILA.push(p); if(!imprimindo) proxImp(); }
@@ -941,7 +941,7 @@ function msgZap(p){ const e=p.end, L=[];
   L.push(`${NOME_LOJA} · ${hm(p.criado)}`,"");
   L.push(`👤 *Cliente:* ${p.cliente.nome}`); if(p.cliente.tel) L.push(`📞 *Telefone:* ${p.cliente.tel}`);
   if(e){ L.push("",`📍 *Endereço:* ${e.rua}${e.num?", nº "+e.num:""} — ${e.bairro}`); if(e.comp) L.push(`🏠 *Complemento:* ${e.comp}`); if(e.ref) L.push(`🔎 *Referência:* ${e.ref}`);
-    L.push(e.loc?`🗺️ *Localização do cliente:* ${e.loc}`:`🗺️ *Abrir no mapa:* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.rua} ${e.num||""}, ${e.bairro}`)}`); }
+    L.push(e.loc?`🗺️ *Localização do cliente:* ${e.loc}`:`🗺️ *Abrir no mapa:* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(/^condom/i.test(e.bairro)?`${e.bairro}, Manaus`:`${e.rua} ${e.num||""}, ${e.bairro}`)}`); }
   L.push("","*Itens:*"); p.itens.forEach(i=>{ L.push(`• ${i.q}x ${i.n}`); (i.det||[]).forEach(d=>L.push(`   ${d}`)); });
   L.push("",`💰 *Total:* ${R(p.total)}`,`💳 *Pagamento:* ${p.pag}${p.troco?` (levar troco para R$ ${p.troco})`:""}`); if(p.obs) L.push(`📝 *Obs.:* ${p.obs}`);
   return L.join("\n"); }
@@ -956,7 +956,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
   if(d.pr){ const p=PED.find(x=>x.id===d.pr); p&&imprimir(p); return; }
   if(d.zap){ const p=PED.find(x=>x.id===d.zap); p&&enviaZap(p); return; }
   if(d.st){ if(d.st==="cancelado"){ const pc=achar(d.id); if(!confirm(`Cancelar o pedido #${pc?pc.num:""}${pc?" de "+pc.cliente.nome:""}? O cliente verá o pedido como cancelado.`)) return; }
-    b.disabled=true; try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&!p._imp){ p._imp=1; } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
+    b.disabled=true; try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p) avisaCliente(p); } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
     await DB.criar({loja:LOJA_ID,num:novoNumero(),dia:hojeISO(),criado:t,status:"recebido",hist:{recebido:t},cliente:{nome:n+" (teste)",tel:"(92) 99999-0000"},modo:"entrega",
       end:{rua:"Rua das Flores, 120",num:"",bairro:"Grande Vitória",comp:"",ref:"Perto da escola",loc:""},itens:[{n:"X-Salada",det:[],q:2,p:11},{n:"Pizza Calabresa",det:["Grande (8 pedaços)"],q:1,p:42}],
@@ -1169,6 +1169,11 @@ function abreZap(tel,txt){ const d=String(tel||"").replace(/\D/g,""), num=d?(d.l
   ZAPW={num,txt:txt||""}; if(ZMODO==="web"){ zapWeb(); return; }
   const a=document.createElement("a"); a.href=num?`whatsapp://send?phone=${num}${txt?`&text=${encodeURIComponent(txt)}`:""}`:"whatsapp://"; document.body.appendChild(a); a.click(); a.remove(); }
 function zapWeb(){ const z=ZAPW||{num:"",txt:""}; window.open(z.num?`https://web.whatsapp.com/send?phone=${z.num}${z.txt?`&text=${encodeURIComponent(z.txt)}`:""}`:"https://web.whatsapp.com/","zapweb"); }
+/* ---- ao aceitar o pedido: WhatsApp do cliente já aberto com a confirmação e o link que cai direto no status do pedido ---- */
+const LINK_CARDAPIO="https://meucardapiodigital.github.io/toplanche/";
+const msgAceito=p=>[`Olá, *${String(p.cliente.nome||"").trim().split(/\s+/)[0]||"tudo bem"}*! 🎉`,`Seu pedido *#${p.num}* está confirmado e já vai pra chapa! 🔥🍔`,"","Acompanhe o status do seu pedido por aqui 👇",LINK_CARDAPIO+"?pedido="+encodeURIComponent(p.id),"","Obrigado por pedir no *Top Lanche Victória*! 😋"].join("\n");
+function avisaCliente(p){ const t=String(p.cliente&&p.cliente.tel||"").replace(/\D/g,""); if(t.length<10){ toastS(`Pedido #${p.num} aceito · o cliente não deixou WhatsApp`,3000); return; }
+  abreZap(t,msgAceito(p)); toastS(`Pedido #${p.num} aceito · é só enviar a mensagem no WhatsApp`,4000); }
 function mandaMoto(p,m){ abreZap(m.tel,msgZap(p));
   DB.atualizar(p.id,{entregador:m.nome,entregadorId:m.id,"hist.enviado":Date.now()}).catch(e=>alert(ERRO(e)));
   p.entregador=m.nome; p.hist={...(p.hist||{}),enviado:Date.now()}; fechaM("mMoto"); MZ=null; toastS(`🛵 Pedido #${p.num} enviado para ${m.nome}`);
@@ -1570,7 +1575,7 @@ function viaCozinha(p,via2){ const o=[["c","VIA DA COZINHA",1,1]]; if(via2) o.pu
   if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); o.push(["hr"],["t","Cliente: "+p.cliente.nome]); return o; }
 recibo=(p,via2)=>{ const o=[["c","Top Lanche Victória",1,1],["c",p.modo==="entrega"?"VIA DA ENTREGA":p.modo==="mesa"?"VIA DA MESA":"VIA DA RETIRADA",1]]; if(via2) o.push(["c","*** REIMPRESSÃO ***",1]);
   o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["hr"],["t",p.cliente.nome+(p.cliente.tel?" · "+p.cliente.tel:""),1]);
-  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""}`],["t","Bairro: "+p.end.bairro,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo WhatsApp"]); }
+  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""}`],["t",(/^condom/i.test(p.end.bairro)?"":"Bairro: ")+p.end.bairro,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo WhatsApp"]); }
   o.push(["hr"]); p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
   o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]);
   o.push(["r","TOTAL",R(p.total),1],["hr"],["c","PAGAMENTO: "+String(p.pag).toUpperCase(),1]);
