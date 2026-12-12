@@ -30,6 +30,7 @@ Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/m
 - **Plaquinha:** 9,5 × 14 cm, desenhada em canvas e montada em PDF no próprio painel (`qrcode.js` gera o QR). O QR aponta sempre para o endereço publicado (`linkPlaca`): se o endereço do cardápio mudar, é preciso reimprimir.
 - Financeiro e Contador não entraram no menu.
 - **Impressão automática sem janela:** duas vias, cozinha e entrega. Rodar `Instalar-Painel-Top-Lanche.bat` no computador da loja e abrir sempre pelo atalho "Top Lanche - Imprime direto" (Chrome com `--kiosk-printing`, perfil próprio em `%USERPROFILE%\PainelTopLanche`). O app instalado pelo Chrome continua mostrando a janela. No celular, só Bluetooth imprime sem janela. **Não testado em impressora física.**
+- **O cliente não manda mais o pedido pelo WhatsApp:** envia e cai no acompanhamento. O botão "Enviar pelo WhatsApp" só aparece se o sistema não responder.
 - **Aceitar pedido** abre o WhatsApp do cliente com a confirmação e o link `?pedido=ID`, que cai no status. O envio é um toque: sem a API paga do WhatsApp não dá para enviar sozinho.
 - **Condomínios:** em Dados da loja › Bairros, condomínios e taxas (`locais` com `c:1`). Havendo condomínio cadastrado, o cliente só escolhe da lista.
 

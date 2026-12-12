@@ -318,7 +318,7 @@ body.fechado .add{filter:grayscale(1)}
   <div class="blk"><h4>Observações</h4><textarea class="inp" id="obs" rows="2" placeholder="Ex.: sem cebola, maionese à parte, troco para 50"></textarea></div>
   <div class="sum"><div><span>Subtotal</span><span id="sS"></span></div><div id="sT"><span id="sTl">Entrega</span><span id="sTv">escolha o local</span></div><div id="sF" style="display:none"><span id="sFl"></span><span id="sFv"></span></div><div class="tot"><span>Total</span><span id="sTo"></span></div></div>
   <button class="send" id="send">Enviar pedido</button><div id="sErr"></div><button class="zapF" id="zapF" type="button">💬 Enviar pelo WhatsApp</button>
-  <p style="text-align:center;margin-top:10px;color:var(--muted);font-size:12.5px">Ao enviar, o pedido entra no sistema da cozinha e abre no WhatsApp do Top Lanche já organizado: é só tocar em enviar. Depois, acompanhe o preparo por aqui.</p>
+  <p style="text-align:center;margin-top:10px;color:var(--muted);font-size:12.5px">Seu pedido vai direto para a cozinha. Quando ele for aceito, você recebe a confirmação no WhatsApp com o link para acompanhar.</p>
 </div></div>
 <div class="cbar" id="cbar"><button id="openC"><span><span class="n" id="cN">0</span><span id="cL">Ver meu pedido</span></span><span id="cT"></span></button></div>
 <div class="toast" id="toast">✓ Adicionado ao pedido</div>
@@ -773,7 +773,8 @@ $("#send").onclick=()=>{ if(EDITP) return salvaEdicao(); if(!CART.length||!ABERT
   m+=`\n💳 Pagamento: ${PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG}`; const t=$("#troco").value.trim(); if(PAG==="Dinheiro"&&t) m+=` (troco para R$ ${t})`; const o=$("#obs").value.trim(); if(o) m+=`\n📝 Obs.: ${o}`;
   enviaOnline(p,m); };
 /* ======================= pedido online (painel) ======================= */
-let ENVIANDO=false;
+let ENVIANDO=false, PEND=null;
+const erroEnvio=t=>{ const e=$("#sErr"); e.textContent=t; e.style.display="block"; e.scrollIntoView({behavior:"smooth",block:"center"}); };
 function aviso(t){ const tt=$("#toast"), o=tt.textContent; tt.textContent=t; tt.classList.add("show"); clearTimeout(tt._t); tt._t=setTimeout(()=>{ tt.classList.remove("show"); setTimeout(()=>tt.textContent=o,400); },2600); }
 async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=Date.now(), tr=$("#troco").value.trim(), ob=$("#obs").value.trim();
   const pagTxt=(PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG)+(pctC()?` (+${pctC()}% maquininha = ${brl(taxaC())})`:"");
@@ -782,13 +783,16 @@ async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=
     cliente:{nome:p.nome, tel:p.tel}, modo:MODO==="entrega"?"entrega":MODO==="mesa"?"mesa":"balcao", ret:MODO==="retirada", mesa:MODO==="mesa"?MESA:"", end, taxaCombinar:MODO==="entrega"&&!!LOC&&!!LOC.o,
     itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.pr})), subtotal:sub(), taxa:taxaE(), taxaCartao:taxaC(), total:Math.round((sub()+taxaC()+taxaE())*100)/100,
     pag:pagTxt, troco:PAG==="Dinheiro"?tr:"", obs:ob };
-  const zap=n=>`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(msgZap(p,n,tr,ob))}`, uOk=zap(ped.num), uSo=zap("");
-  ENVIANDO=true; b.disabled=true; b.innerHTML='<span class="sp"></span>Enviando…'; $("#sErr").style.display="none";
-  try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
-    lsS("toplanche_abrir",id); window.triFala&&triFala("Pedido na chapa! 🔥 Já já tá aí",4000); CART=[]; $("#obs").value=""; $("#troco").value=""; ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; upd(); hide(); acompanhar(id,ped.num,true);
-    if(MODO==="mesa"||MODO==="balcao") aviso("✅ Pedido enviado para a cozinha!");
-    else { ZAPU[id]=uOk; desenhaTrk(); aviso("✅ Pedido registrado! Abrindo o WhatsApp…"); setTimeout(()=>abreZap(uOk),300); } }
-  catch(e){ ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; location.href=uSo; } }
+  const zap=n=>`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(msgZap(p,n,tr,ob))}`, uSo=zap("");
+  /* se a internet cair no meio, o mesmo pedido continua na fila: tocar de novo em Enviar não cria outro igual */
+  const ass=JSON.stringify([ped.itens,ped.total,ped.modo,ped.mesa,ped.cliente,ped.end,ped.pag,ped.troco,ped.obs]);
+  ENVIANDO=true; b.disabled=true; b.innerHTML='<span class="sp"></span>Enviando…'; $("#sErr").style.display="none"; $("#zapF").style.display="none";
+  if(!PEND||PEND.ass!==ass){ const x=PEND={ass,num:ped.num}; x.pr=DB.criar(ped); x.pr.then(id=>{ if(PEND!==x||ENVIANDO) return; PEND=null; CART=[]; $("#sErr").style.display=$("#zapF").style.display="none"; upd(); hide(); acompanhar(id,x.num,true); },()=>{ if(PEND===x) PEND=null; }); } ped.num=PEND.num;
+  try{ const id=await Promise.race([PEND.pr,new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
+    PEND=null; lsS("toplanche_abrir",id); window.triFala&&triFala("Pedido na chapa! 🔥 Já já tá aí",4000); CART=[]; $("#obs").value=""; $("#troco").value=""; ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; upd(); hide(); acompanhar(id,ped.num,true);
+    aviso("✅ Pedido enviado para a cozinha!"); }
+
+  catch(e){ ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; erroEnvio("Não conseguimos enviar o seu pedido. Confira a internet e toque em Enviar pedido de novo."); $("#zapF").style.display="block"; $("#zapF").onclick=()=>abreZap(uSo); } }
 function msgZap(p,n,tr,ob){ const L=[], br=x=>brl(x).replace(/ /g," "), linha="━━━━━━━━━━━━━━━";
   L.push(`🍔 *TOP LANCHE VICTÓRIA — ${n?"PEDIDO #"+n:"NOVO PEDIDO"}*`,linha,"*"+modoTxt().toUpperCase()+"*","");
   L.push(`👤 *Cliente:* ${p.nome}`,`📱 *WhatsApp:* ${p.tel}`,"","🍽️ *ITENS DO PEDIDO*");
@@ -804,12 +808,12 @@ function msgZap(p,n,tr,ob){ const L=[], br=x=>brl(x).replace(/ /g," "), linha="
   return L.join("\n"); }
 /* ---- acompanhamento (meus pedidos: vários, ficam salvos neste celular) ---- */
 const MK="toplanche_meus";
-let MEUS=[], TRKS={}, TRKW={}, TRKSEL=null, ULT={}, ALTS={}, ALTW={}, ZAPU={};
-/* 💬 abre o WhatsApp sem tirar o cliente do cardápio: no celular abre direto o aplicativo (o cardápio continua aberto atrás,
-   mostrando o acompanhamento); se o celular bloquear, fica o botão "Enviar no WhatsApp" na tela do pedido */
+let MEUS=[], TRKS={}, TRKW={}, TRKSEL=null, ULT={}, ALTS={}, ALTW={};
+/* 💬 o pedido NÃO passa mais pelo WhatsApp: ele só aparece como saída de emergência quando o sistema não responde */
+
 const MOBI=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const zapLink=u=>MOBI?"whatsapp://send?"+u.split("?")[1]:u;
-function abreZap(u){ if(MOBI){ try{ location.href=zapLink(u); }catch(e){} return; } let w=null; try{ w=window.open(u,"_blank"); }catch(e){} if(!w) aviso("Toque em 💬 Enviar no WhatsApp para mandar o pedido"); }
+function abreZap(u){ if(MOBI){ try{ location.href=zapLink(u); }catch(e){} return; } let w=null; try{ w=window.open(u,"_blank"); }catch(e){} if(!w) aviso("O navegador bloqueou o WhatsApp. Toque de novo."); }
 const hmT=t=>t?new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}):"";
 const ativo=x=>!!x&&x.status!=="entregue"&&x.status!=="cancelado";
 const podeEditar=x=>!!x&&(x.status==="recebido"||x.status==="preparo");
@@ -847,7 +851,7 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
    ${pend?`<div class="notice trkal">⏳ Sua alteração foi enviada e está aguardando a cozinha confirmar.</div>`:al&&al.status==="recusada"?`<div class="notice trkal">⚠️ Não foi possível alterar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
    ${cPend?`<div class="notice trkal">⏳ Pedido de cancelamento enviado. Em instantes o pedido aparece como cancelado.</div>`:ca&&ca.status==="recusada"&&x.status!=="cancelado"?`<div class="notice trkal">⚠️ Não foi possível cancelar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
    ${x.status==="cancelado"?`<div class="tnote">❌ Pedido cancelado ${x.canceladoPor==="cliente"?"por você":"pelo Top Lanche Victória"}${x.hist&&x.hist.cancelado?" às "+hmT(x.hist.cancelado):""}.</div>`:""}
-   ${ZAPU[x.id||TRKSEL]&&!fim?`<a class="trkz zp" href="${esc(zapLink(ZAPU[x.id||TRKSEL]))}"${MOBI?"":` target="_blank" rel="noopener"`}>💬 Enviar o pedido no WhatsApp</a><small class="edh">Se o WhatsApp não abriu sozinho, toque aqui. Depois é só voltar para esta tela.</small>`:""}
+   
    ${x.alterado?`<div class="tnote">✏️ Pedido alterado ${x.alterado.por==="loja"?"pelo Top Lanche Victória":"por você"} às ${hmT(x.alterado.em)}.</div>`:""}
    <div class="trkr"><b>Resumo</b>${x.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${brl(i.p*i.q)}</span></div>`).join("")}
     ${x.taxa?`<div><span>Taxa de entrega</span><span>${brl(x.taxa)}</span></div>`:""}${x.taxaCartao?`<div><span>Taxa do cartão</span><span>${brl(x.taxaCartao)}</span></div>`:""}${x.desconto?`<div><span>🏷️ Desconto</span><span>− ${brl(x.desconto)}</span></div>`:""}
@@ -871,7 +875,7 @@ async function cancelaPedido(id){ const x=TRKS[id], m=MEUS.find(y=>y.id===id); i
   CANCELANDO=true; const agora=Date.now();
   const c={ loja:LOJA_ID, tipo:"cancelamento", alteraDe:id, num:x.num, dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
     cliente:x.cliente, modo:x.modo, mesa:x.mesa||"", end:x.end||null, itens:x.itens, subtotal:x.subtotal||0, taxa:x.taxa||0, taxaCartao:x.taxaCartao||0, total:x.total||0, pag:x.pag||"", troco:x.troco||"", obs:"❌ O cliente pediu para CANCELAR o pedido" };
-  try{ const cid=await Promise.race([DB.criar(c),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]); m.can=cid; meusSalva(); vigia(m); delete ZAPU[id]; desenhaTrk(); aviso("❌ Cancelamento enviado para a cozinha"); }
+  try{ const cid=await Promise.race([DB.criar(c),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]); m.can=cid; meusSalva(); vigia(m); desenhaTrk(); aviso("❌ Cancelamento enviado para a cozinha"); }
   catch(e){ aviso("Sem conexão. Tente de novo ou fale com a gente pelo WhatsApp."); }
   CANCELANDO=false; }
 /* ---- cliente edita o pedido (enquanto aguarda ou está em preparo) ---- */
@@ -897,13 +901,13 @@ async function salvaEdicao(){ if(ENVIANDO||!EDITP) return; const E=EDITP, x=E.x,
   const alt={ loja:LOJA_ID, tipo:"alteracao", alteraDe:E.id, num:x.num, dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
     cliente:x.cliente, modo:x.modo, mesa:x.mesa||"", end:x.end||null, itens:CART.map(l=>({n:l.n,det:l.det,q:l.q,p:l.pr})),
     subtotal:sb, taxa:x.taxa||0, taxaCartao:tc, total:Math.round((sb+tc+(x.taxa||0))*100)/100, pag:String(x.pag||"").replace(/=\s*R\$\s*[\d.,]+/,"= "+brl(tc)), troco:x.troco||"", obs:ob };
-  const wa=t=>`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(t)}`, msg=msgAlt(alt);
+
   ENVIANDO=true; b.disabled=true; b.innerHTML='<span class="sp"></span>Salvando…';
   try{ const aid=await Promise.race([DB.criar(alt),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     const m=MEUS.find(y=>y.id===E.id); if(m){ m.alt=aid; meusSalva(); vigia(m); }
     ENVIANDO=false; b.disabled=false; fimEdicao(); TRKSEL=E.id; desenhaTrk(); show("#trk"); lsS("toplanche_abrir",E.id);
-    aviso("✏️ Alteração enviada! Abrindo o WhatsApp…"); setTimeout(()=>abreZap(wa(msg)),300); }
-  catch(e){ ENVIANDO=false; b.disabled=false; fimEdicao(); hide(); location.href=wa(msg+"\n⚠️ Alteração enviada só pelo WhatsApp (o sistema estava sem conexão)."); } }
+    aviso("✏️ Alteração enviada para a cozinha!"); }
+  catch(e){ ENVIANDO=false; b.disabled=false; modoEd(); upd(); erroEnvio("Não conseguimos enviar a alteração. Confira a internet e tente de novo."); } }
 MEUS=meusLer();
 /* link da mensagem de confirmação (?pedido=…): guarda o pedido neste aparelho e já abre o status dele */
 { const pq=new URLSearchParams(location.search).get("pedido"); if(pq&&/^[\w-]{6,40}$/.test(pq)){ if(!MEUS.some(m=>m.id===pq)) MEUS.push({id:pq,num:"",t:Date.now()}); lsS("toplanche_abrir",pq); try{ history.replaceState(null,"",location.pathname); }catch(e){} } }

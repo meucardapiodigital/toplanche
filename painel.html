@@ -1575,7 +1575,7 @@ function viaCozinha(p,via2){ const o=[["c","VIA DA COZINHA",1,1]]; if(via2) o.pu
   if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); o.push(["hr"],["t","Cliente: "+p.cliente.nome]); return o; }
 recibo=(p,via2)=>{ const o=[["c","Top Lanche Victória",1,1],["c",p.modo==="entrega"?"VIA DA ENTREGA":p.modo==="mesa"?"VIA DA MESA":"VIA DA RETIRADA",1]]; if(via2) o.push(["c","*** REIMPRESSÃO ***",1]);
   o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["hr"],["t",p.cliente.nome+(p.cliente.tel?" · "+p.cliente.tel:""),1]);
-  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""}`],["t",(/^condom/i.test(p.end.bairro)?"":"Bairro: ")+p.end.bairro,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo WhatsApp"]); }
+  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""}`],["t",(/^condom/i.test(p.end.bairro)?"":"Bairro: ")+p.end.bairro,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização do cliente: ver no painel"]); }
   o.push(["hr"]); p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
   o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]);
   o.push(["r","TOTAL",R(p.total),1],["hr"],["c","PAGAMENTO: "+String(p.pag).toUpperCase(),1]);
