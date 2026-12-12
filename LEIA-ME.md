@@ -26,6 +26,7 @@ Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/m
 
 ## Painel
 - "Balcão" virou "Retirada". No banco fica `modo:"balcao"` com `ret:true`.
+- **Menu recolhido:** o botão ao lado do logo deixa só os símbolos (computador). A escolha fica salva em cada aparelho.
 - **Escolha da mesa no cardápio:** o cliente toca numa mesa livre; as ocupadas ficam bloqueadas. Quem lê o QR Code fica preso à mesa dele. O painel aberto é quem grava as ocupadas em `config/mesas.ocupadas`. Ao mudar o `gestao.js`, troque o `?v=` dele no `index.html` e no `painel.html`.
 - **Mesas** ficam dentro de Pedidos, acima de Faturamento por hora. Abrir o QR (`?mesa=N`) grava um registro `tipo:"chegada"` em `pedidos` e a mesa fica vermelha; sem pedido em 45 min ela volta sozinha. Com pedido, só "Pagamento concluído" libera (`mesaLib`). Lista em `config/mesas`; sem lista salva, vale 1 a 10.
 - **Plaquinha:** 9,5 × 14 cm, desenhada em canvas e montada em PDF no próprio painel (`qrcode.js` gera o QR). O QR aponta sempre para o endereço publicado (`linkPlaca`): se o endereço do cardápio mudar, é preciso reimprimir.

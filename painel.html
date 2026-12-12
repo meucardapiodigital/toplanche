@@ -523,6 +523,20 @@ body .mn .top,body.claro .mn .top{background:var(--mbg)!important}
 .sb .nv .tmz{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:10px;background:var(--cbg2);margin:-5px 0}.tmz b{padding:6px 4px;border-radius:8px;text-align:center;font-size:13px;font-weight:700;color:var(--mu)}body.claro .tmz b:first-child,body:not(.claro) .tmz b:last-child{background:var(--mbg);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.18)}body:not(.claro) .tmz b:last-child{background:#333}
 @media(max-width:900px){#clock{display:none}.mn .top{flex-wrap:nowrap}.mn .top .tb{padding:9px 11px;font-size:13px;white-space:nowrap}.mn .top .ttl{min-width:0}.mn .top .sp{display:none}#gCard .ih .tb{flex:1 1 30%}}
 
+/* menu recolhido: só os símbolos (computador; no celular o menu continua no botão ☰) */
+.sbr{display:none}
+@media(min-width:901px){
+ .sbh{position:relative}.sbr{display:grid;place-items:center;position:absolute;top:-6px;right:-4px;width:40px;height:40px;border-radius:11px;color:var(--mu)}.sbr:hover{background:var(--cbg2);color:var(--tx)}
+ .sbr svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .sb{transition:width .18s ease}
+ body.sbMin .sb{width:78px;padding:14px 11px;overflow-x:hidden}
+ body.sbMin .sbh{margin-bottom:10px}body.sbMin .sbh .lgi{width:52px;height:52px}body.sbMin .sbr{position:static;margin:0 auto 10px;width:48px}
+ body.sbMin .sbs,body.sbMin .sb .nv button>span,body.sbMin .sb .nv .chv,body.sbMin .nv em.est,body.sbMin .sb .nv #bZapCad{display:none!important}
+ body.sbMin .sb .nv button{position:relative;justify-content:center;gap:0;padding:11px 0;min-height:48px}
+ body.sbMin .sb .nv button svg{width:24px;height:24px}body.sbMin .sb #bLoja .bol{width:15px;height:15px;margin:0}
+ body.sbMin #bSom:not(.lig) svg{color:#d60000}body.sbMin #bSom:not(.lig):after{content:"";position:absolute;left:50%;top:50%;width:30px;height:2.5px;margin:-1px 0 0 -15px;border-radius:2px;background:#d60000;transform:rotate(45deg)}
+ body.sbMin .sb .nv button em:not(:empty){position:absolute;top:1px;right:1px;margin:0;transform:scale(.8);transform-origin:top right;box-shadow:0 0 0 2px var(--mbg)}
+}
 /* mesas dentro de Pedidos */
 #mesasQ{padding:18px 28px 0}#mesasQ .bh2 .sp{flex:1}#mesasQ+#res{padding-top:16px}
 .mleg{display:flex;gap:16px;font-size:14px;color:var(--mu)}.mleg>span{display:inline-flex;align-items:center;gap:7px}.mleg b{color:var(--tx);font-size:15px}.mleg i{width:11px;height:11px;border-radius:50%}.mleg .lv i{background:#0a8f1e}.mleg .lo i{background:#e30000}
@@ -552,7 +566,8 @@ body .mn .top,body.claro .mn .top{background:var(--mbg)!important}
 
 <section id="app"><div class="shell">
   <aside class="sb" id="sb">
-    <div class="sbh"><div class="lgi"></div><b class="sbt">Top Lanche Victória</b><button class="sbm" id="sbMenu" aria-label="Abrir o menu">☰</button></div>
+    <div class="sbh"><div class="lgi"></div><b class="sbt">Top Lanche Victória</b><button class="sbm" id="sbMenu" aria-label="Abrir o menu">☰</button><button class="sbr" id="sbMin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div>
+    <script>try{ if(localStorage.getItem("toplanche_menu_min")==="1") document.body.classList.add("sbMin"); }catch(e){}</script>
     <nav class="nv" aria-label="Menu">
       <div class="sbs">Loja</div>
       <button id="bLoja" class="nl"><i class="bol"></i><span>…</span><u class="chv"><s></s></u></button>
@@ -915,7 +930,7 @@ function desenhaLoja(){ const m=$("#modoP"); if(LOJA_ABERTA!==null){ m.className
   const b=$("#bLoja"); b.className="nl "+(LOJA_ABERTA===null?"":LOJA_ABERTA?"ab lig":"fc"); b.setAttribute("aria-pressed",!!LOJA_ABERTA);
   b.querySelector("span").textContent=LOJA_ABERTA===null?"…":LOJA_ABERTA?"Aberto":"Fechado"; }
 function ligaLoja(){ LOJAoff&&LOJAoff(); LOJAoff=DB.ouvirLoja(o=>{ LOJA_ABERTA=o.aberto!==false; desenhaLoja(); }); }
-$("#bLoja").onclick=async()=>{ if(LOJA_ABERTA===null) return; const novo=!LOJA_ABERTA, b=$("#bLoja"); b.disabled=true;
+$("#bLoja").onclick=async()=>{ if(LOJA_ABERTA===null) return; if(LOJA_ABERTA&&innerWidth>900&&document.body.classList.contains("sbMin")&&!confirm("Fechar a loja agora? O cardápio para de aceitar pedidos.")) return; const novo=!LOJA_ABERTA, b=$("#bLoja"); b.disabled=true;
   try{ await DB.salvarAberto(novo); const s=$("#salvo"); s.textContent=novo?"Loja aberta: o cardápio já aceita pedidos":"Loja fechada: o cardápio mostra FECHADO"; s.classList.add("on"); clearTimeout(s._t); s._t=setTimeout(()=>{ s.classList.remove("on"); },2200); }
   catch(e){ alert(ERRO(e)); } b.disabled=false; };
 
@@ -1551,6 +1566,11 @@ function porForma(p){ const g={Dinheiro:0,Pix:0,"Cartão":0}, l=p.pagamentos||[]
 { const m0=mostra; mostra=v=>{ if(v==="hist"||v==="itens"||v==="mesas") v="pedidos"; m0(v); $("#hist").style.display=v==="pedidos"?"block":"none"; if(v==="pedidos"){ if($("#hData").value&&$("#hData").value!==hojeISO()) carregaHist(); else desenha(); } scrollTo(0,0); }; }
 $("#bMoto").onclick=()=>mostra("moto");
 $("#hBusca").oninput=()=>desenhaHist(); $("#hModo").onchange=()=>desenhaHist(); $("#hSt").onchange=()=>desenhaHist();
+/* recolher/abrir o menu lateral: guarda a escolha neste aparelho; recolhido, o nome aparece ao passar o mouse */
+function rotuloMenu(){ const m=document.body.classList.contains("sbMin"), b=$("#sbMin"), t=m?"Mostrar os nomes do menu":"Recolher o menu (só os símbolos)"; b.title=t; b.setAttribute("aria-label",t); b.setAttribute("aria-expanded",String(!m));
+  $$(".sb .nv button:not(#bZapCad)").forEach(x=>{ const n=x.id==="bTema"?"Modo claro ou escuro":(x.querySelector("span")||x).textContent.trim(); if(m){ x.title=n; x.setAttribute("aria-label",n); } else { x.removeAttribute("title"); if(x.id!=="bTema") x.removeAttribute("aria-label"); } }); }
+$("#sbMin").onclick=()=>{ const m=document.body.classList.toggle("sbMin"); try{ localStorage.setItem("toplanche_menu_min",m?"1":"0"); }catch(e){} rotuloMenu(); };
+["mouseover","focusin"].forEach(v=>$("#sb").addEventListener(v,rotuloMenu)); rotuloMenu();
 document.addEventListener("click",e=>{ if(e.target.closest(".nv button")&&!e.target.closest("#bLoja,#bTema,#bSom")) document.body.classList.remove("sbOpen"); });
 
 /* ---- pedidos feitos ---- */
