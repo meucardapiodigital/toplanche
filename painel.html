@@ -792,7 +792,7 @@ const hm=t=>t?new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",
 const LOGO_PAIVA=new URL("img/logo.jpg",location.href).href;
 $$(".lgi").forEach((e,i)=>{ e.className="lgi lgimg"+(i===0?" pop":""); e.innerHTML=`<img src="${LOGO_PAIVA}" alt="Top Lanche Victória" draggable="false">`; });
 const COLS=[["recebido","Novos"],["preparo","Em preparo"],["pronto","Prontos"],["saiu","Saiu para entrega"]];
-let PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
+let PED_OK=false, PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
 /* ---------- impressão automática (comanda direto na cozinha) ---------- */
 let AUTO=false; try{ const a=localStorage.getItem("painel_autoprint"); AUTO=a===null?/[?&]direto=1/.test(location.search):a==="1"; }catch(e){} /* ?direto=1: aberto pelo atalho que imprime sem janela, já começa ligado */
 const IMPRESSOS=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
@@ -827,7 +827,7 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
    ficava preso no dia em que foi aberto e os pedidos feitos depois da meia-noite não apareciam */
 let DIA_OUVINDO="";
 function ligaPedidos(){ DIA_OUVINDO=hojeISO();
-  OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ lista.forEach(p=>{ if(p.alteraDe&&!p.alteracaoDe) p.alteracaoDe=p.alteraDe; }); ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)); PED=lista.sort((a,b)=>a.criado-b.criado);
+  OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ PED_OK=true; lista.forEach(p=>{ if(p.alteraDe&&!p.alteracaoDe) p.alteracaoDe=p.alteraDe; }); ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)); PED=lista.sort((a,b)=>a.criado-b.criado);
     if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } else if(AUTO){ lista.filter(p=>p.status==="recebido"&&!IMPRESSOS.has(p.id)).forEach(filaImprime); }
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     desenha(); alarmeChk(); autoCancela(); }, ()=>semPermissao()); }
@@ -1268,7 +1268,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b
 const MESAS_PADRAO=Array.from({length:10},(_,i)=>String(i+1));
 let MESAS=null;
 const listaMesas=()=>(MESAS||MESAS_PADRAO).slice().sort((a,b)=>((+a||1e9)-(+b||1e9))||String(a).localeCompare(String(b)));
-function ligaMesas(api){ api.ouvirMesas(l=>{ MESAS=Array.isArray(l)?l.map(String):null; desenhaMesas(); }); }
+function ligaMesas(api){ api.ouvirMesas(l=>{ MESAS=Array.isArray(l)?l.map(String):null; desenhaMesas(); }); api.ouvirOcup(l=>{ OCUP_SRV=l.slice().sort().join(","); }); }
 const linkMesa=k=>new URL("index.html?mesa="+encodeURIComponent(k),location.href).href;
 /* o QR da plaquinha aponta sempre para o cardápio publicado, mesmo se o painel for aberto em outro endereço */
 const linkPlaca=k=>"https://meucardapiodigital.github.io/toplanche/?mesa="+encodeURIComponent(k);
@@ -1362,13 +1362,16 @@ function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
   setTimeout(()=>{ const el=document.getElementById("cd-"+id); if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),3000); } },60); }
 
 /* ---- 🍽️ mesas: vermelha quando o cliente pede pelo QR Code, verde quando o balcão confirma o pagamento ---- */
-let ONTEM=[], ontemT=0, MESA_AB=null;
+let ONTEM=[], ontemT=0, MESA_AB=null, ONTEM_OK=false, OCUP_SRV=null, OCUP_MEU=null, OCUP_T=null;
 const diaISO=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(t-VIRADA_H*3600e3));
 const horaMao=()=>+new Intl.DateTimeFormat("en-GB",{timeZone:"America/Manaus",hour:"2-digit",hour12:false}).format(new Date());
 /* a loja vira a noite (18h às 03h): depois da meia-noite as mesas abertas antes dela continuam ocupadas */
 async function carregaOntem(forca){ if($("#app").style.display!=="block") return; if(horaMao()>=12){ if(ONTEM.length){ ONTEM=[]; desenhaMesas(); } return; }
   if(!forca&&Date.now()-ontemT<60000) return; ontemT=Date.now();
-  try{ ONTEM=(await DB.listarDia(diaISO(Date.now()-864e5))).filter(p=>!p.alteracaoDe&&!p.alteraDe); }catch(e){} desenhaMesas(); }
+  try{ ONTEM=(await DB.listarDia(diaISO(Date.now()-864e5))).filter(p=>!p.alteracaoDe&&!p.alteraDe); ONTEM_OK=true; }catch(e){} desenhaMesas(); }
+/* conta para o cardápio quais mesas estão ocupadas: lá o cliente só consegue escolher as livres */
+function publicaOcup(l){ const k=l.slice().sort().join(","); if(k===OCUP_MEU||!PED_OK||(horaMao()<12&&!ONTEM_OK)||$("#app").style.display!=="block"||!window.EDICOES) return;
+  OCUP_MEU=k; clearTimeout(OCUP_T); OCUP_T=setTimeout(()=>{ if(OCUP_SRV!==k) EDICOES.api.salvarOcup(l).catch(e=>{ console.warn("mesas ocupadas",e); OCUP_MEU=null; }); },200); }
 const nMesa=v=>{ const s=String(v??"").trim().replace(/^mesa\s*/i,""); return /^\d+$/.test(s)?String(+s):s.toUpperCase(); };
 function pedMesa(){ const vistos=new Set(), l=[]; [...PED,...ONTEM].forEach(p=>{ if(vistos.has(p.id)) return; vistos.add(p.id); if(p.modo==="mesa"&&p.status!=="cancelado"&&!p.mesaLib&&nMesa(p.mesa)) l.push(p); }); return l; }
 function mapaMesas(){ const m=new Map(); listaMesas().forEach(k=>m.set(k,[]));
@@ -1383,12 +1386,12 @@ const ocupada=k=>(mapaMesas().get(k)||[]).length>0||!!chegou(k);
 const pagoDe=p=>(p.pagamentos||[]).reduce((a,x)=>a+(+x.v||0),0);
 const dur=mm=>mm<60?mm+" min":Math.floor(mm/60)+"h"+String(mm%60).padStart(2,"0");
 let MESAS_H="";
-function desenhaMesas(){ const m=mapaMesas(), ls=listaMesas(); let liv=0, ocu=0;
-  const h=[...m.entries()].map(([k,ps])=>{ const ch=ps.length?null:chegou(k), o=ps.length>0||!!ch; o?ocu++:liv++;
+function desenhaMesas(){ const m=mapaMesas(), ls=listaMesas(), ocs=[]; let liv=0, ocu=0;
+  const h=[...m.entries()].map(([k,ps])=>{ const ch=ps.length?null:chegou(k), o=ps.length>0||!!ch; o?ocu++:liv++; o&&ocs.push(k);
     const tot=ps.reduce((a,p)=>a+(+p.total||0),0), pago=ps.reduce((a,p)=>a+pagoDe(p),0), ini=ch?ch.criado:Math.min(...ps.map(p=>p.criado)), mm=o?Math.max(0,Math.floor((Date.now()-ini)/60000)):0, nv=ps.some(p=>p.status==="recebido");
     return `<div class="mesaW"><button class="mesa ${o?"ocu":"liv"}${nv?" mnv":""}" data-mesa="${esc(k)}" aria-label="Mesa ${esc(k)}: ${o?"ocupada":"disponível"}"><span class="ms2">${o?"Ocupada":"Disponível"}</span><span class="mn2"><small>Mesa</small>${esc(k)}</span>${ps.length?`<span class="mi">${R(tot)}</span><span class="mt2">${dur(mm)} · ${ps.length} pedido${ps.length>1?"s":""}${pago>0.004?" · pago "+R(pago):""}</span>`:ch?`<span class="mi">Cliente na mesa</span><span class="mt2">${dur(mm)} · escolhendo</span>`:`<span class="mt2" style="margin-top:auto">Ver plaquinha</span>`}</button>${!o&&ls.includes(k)?`<button class="mx" data-mxdel="${esc(k)}" aria-label="Retirar a mesa ${esc(k)}" title="Retirar a mesa ${esc(k)}">✕</button>`:""}</div>`; }).join("")
     +`<button class="mesa add" id="mAdd"><b>+</b><span>Adicionar mesa</span></button>`;
-  if(h!==MESAS_H){ MESAS_H=h; $("#mGrid").innerHTML=h; } $("#mLiv").textContent=liv; $("#mOcu").textContent=ocu; $("#mLivT").textContent=liv===1?"disponível":"disponíveis"; $("#mOcuT").textContent=ocu===1?"ocupada":"ocupadas"; $("#nMesN").textContent=ocu||"";
+  if(h!==MESAS_H){ MESAS_H=h; $("#mGrid").innerHTML=h; } $("#mLiv").textContent=liv; $("#mOcu").textContent=ocu; $("#mLivT").textContent=liv===1?"disponível":"disponíveis"; $("#mOcuT").textContent=ocu===1?"ocupada":"ocupadas"; $("#nMesN").textContent=ocu||""; publicaOcup(ocs);
   if(MESA_AB&&$("#mMesa").classList.contains("on")) desenhaMesaM(); }
 function abreMesa(k){ MESA_AB=k; MESA_CF=null; MESAM_H=""; desenhaMesaM(); $("#mMesa").classList.add("on"); }
 let MESAM_H="", MESA_CF=null;
@@ -1532,10 +1535,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
     case "sbMenu": document.body.classList.toggle("sbOpen"); return; } });
 $("#iBaud").onchange=()=>{ IMP.baud=+$("#iBaud").value; if(SP){ SP.close().catch(()=>{}); SP=null; } salvaImp(); };
 { const _pd=window.posDesenha; window.posDesenha=()=>{ _pd&&_pd(); desenhaStt(); desenhaChips(); desenhaLista(); desenhaMesas(); carregaOntem(); }; }
-setInterval(()=>{ limpaChegadas(); desenhaMesas(); if(VMODO==="lista") desenhaLista(); carregaOntem(); },30000);
+setInterval(()=>{ limpaChegadas(); OCUP_MEU=null; desenhaMesas(); if(VMODO==="lista") desenhaLista(); carregaOntem(); },30000);
 aplicaPagina(); desenhaImp(); desenhaChips(); desenhaStt(); desenhaMesas(); autoConecta();
 </script>
-<script src="gestao.js"></script>
+<script src="gestao.js?v=1212"></script>
 <script>
 /* =================== Top Lanche Victória: telas próprias deste painel =================== */
 const NOMEP=n=>String(n||"").trim();

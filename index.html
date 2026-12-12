@@ -118,6 +118,12 @@ button{cursor:pointer;border:none;background:none}
 .bai.ot b{color:#ffdcc0;font-weight:600;font-size:13px}
 .r2.rn{grid-template-columns:1fr 96px}
 #mesaBx,#balcBx{margin-top:12px}
+.esMesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px;border-radius:14px}.esMesas.err{animation:shake .4s;outline:2px solid #e5484d;outline-offset:5px}
+.esM{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px 10px;border-radius:14px;border:1.5px solid #2fbf8f;background:#220602;color:var(--cream);font-weight:800}
+.esM b{font-size:25px;line-height:1.05}.esM small{font-size:12px;font-weight:700;color:#7fe0bd}
+.esM.on{background:var(--gold);border-color:var(--gold);color:#2b0803}.esM.on small{color:#2b0803}
+.esM.oc{border:1.5px dashed #6b4a40;background:transparent;color:#b09a90;cursor:not-allowed}.esM.oc small{color:#ff9d9d}.esM.oc b{text-decoration:line-through;text-decoration-thickness:2px}
+.esQr{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--gold);background:rgba(255,217,15,.12);font-size:13.5px;line-height:1.35}.esQr b{display:block;font-size:19px;color:var(--gold2)}.esQr i{font-style:normal;font-size:27px}
 #pixB{margin-top:12px;padding:12px 14px;border-radius:14px;border:1.5px dashed #2fbf8f;background:rgba(47,191,143,.08)}
 #pixB .pk{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;background:#220602;border:1.5px solid #2fbf8f;color:#fff;font-weight:800;font-size:15px;word-break:break-all;text-align:center}
 #pixB .pk small{display:block;color:#7fe0bd;font-weight:700;font-size:12.5px;margin-top:4px}
@@ -296,7 +302,7 @@ body.fechado .add{filter:grayscale(1)}
   <div id="edBan" class="edban" hidden><span id="edBanT"></span><small>Mude as quantidades abaixo (no − até zerar, o item sai) ou volte ao cardápio para acrescentar itens.</small><div class="edbt"><button type="button" class="ck" id="edMais">+ Acrescentar itens</button><button type="button" class="ck" id="edCanc">Cancelar edição</button></div></div>
   <div id="lines"></div>
   <div class="blk"><h4>Como você quer receber?</h4><div class="chips" id="modo"><button class="ck" data-v="entrega">🛵 Entrega</button><button class="ck" data-v="retirada">🏠 Retirada</button><button class="ck" data-v="mesa">🍽️ Mesa</button></div>
-    <div id="mesaBx" hidden><label class="lbl" for="pMesa">Número da sua mesa</label><input class="inp" id="pMesa" inputmode="numeric" maxlength="3" placeholder="Ex.: 5"><div class="bdica">Pelo QR Code da mesa o número já vem preenchido.</div></div>
+        <div id="mesaBx" hidden></div>
 </div>
   <div class="blk"><h4 id="pfT">Seus dados</h4><div id="pfR"></div>
     <div id="pfF"><label class="lbl" for="pNome">Nome</label><input class="inp" id="pNome" autocomplete="name" placeholder="Seu nome">
@@ -434,7 +440,7 @@ const DB = (() => {
   else { DB.ouvirLoja=cb=>{ cb({}); return ()=>{}; }; DB.salvarAberto=async()=>{ throw new Error("offline"); }; } })();
 
 </script>
-<script src="gestao.js"></script>
+<script src="gestao.js?v=1212"></script>
 <script>
 const SHEET_ID="";
 /* ======================= CONFIGURAÇÃO ======================= */
@@ -687,6 +693,15 @@ let MODO=lsG("toplanche_modo")||"entrega",PAG=lsG("toplanche_pag")||"",EDITP=nul
 /* ---- 🍽️ pedido pela mesa (QR Code da mesa abre index.html?mesa=5) ---- */
 const MESA_QR=(()=>{ const s=String(new URLSearchParams(location.search).get("mesa")||"").trim().replace(/^mesa\s*/i,""); return /^\d{1,3}$/.test(s)?String(+s):""; })();
 let MESA=MESA_QR, LMESAS=null; const mesaExiste=k=>LMESAS?LMESAS.includes(k):+k>=1&&+k<=10;
+/* mesas para escolher: as ocupadas (o painel avisa) ficam bloqueadas. Quem leu o QR Code já fica com a mesa dele e não troca. */
+let OCUP=new Set(); const listaMz=()=>(LMESAS||Array.from({length:10},(_,i)=>String(i+1))).slice().sort((a,b)=>a-b), mesaQR=()=>!!MESA_QR&&mesaExiste(MESA_QR);
+const minhaMesa=k=>MEUS.some(m=>{ const x=TRKS[m.id]; return !!x&&x.modo==="mesa"&&String(x.mesa)===k&&x.status!=="cancelado"&&!x.mesaLib; });
+const mesaPresa=k=>OCUP.has(k)&&!minhaMesa(k);
+function drawMesas(){ const bx=$("#mesaBx"); if(mesaQR()){ MESA=MESA_QR; bx.innerHTML=`<div class="esQr"><i>🔒</i><span><b>Mesa ${esc(MESA)}</b>Já escolhida pelo QR Code da sua mesa.</span></div>`; return; }
+  const l=listaMz(); if(MESA&&!l.includes(MESA)) MESA=""; if(!MESA) MESA=l.find(minhaMesa)||""; const livres=l.filter(k=>!mesaPresa(k)).length;
+  bx.innerHTML=`<div class="lbl">Escolha a sua mesa</div><div class="esMesas" id="esMesas" role="group" aria-label="Mesas">${l.map(k=>{ const p=mesaPresa(k), on=k===MESA&&!p; return `<button type="button" class="esM${p?" oc":""}${on?" on":""}" data-esm="${esc(k)}"${p?" disabled":""} aria-pressed="${on}" aria-label="Mesa ${esc(k)}: ${p?"ocupada":on?"escolhida":"livre"}"><b>${esc(k)}</b><small>${p?"Ocupada":on?"Sua mesa":"Livre"}</small></button>`; }).join("")}</div><div class="bdica">${livres?"Só dá para escolher as mesas livres. Se você já está sentado, leia o QR Code da sua mesa.":"Todas as mesas estão ocupadas agora. Assim que uma ficar livre, ela aparece aqui."}</div>`; }
+function mudaOcup(l){ OCUP=new Set(l); let perdeu=""; if(MODO==="mesa"&&MESA&&!mesaQR()&&!ENVIANDO&&!PEND&&mesaPresa(MESA)){ perdeu=MESA; MESA=""; }
+  if($("#cart").classList.contains("show")){ drawMesas(); if(perdeu&&!EDITP) aviso(`⚠ A mesa ${perdeu} acabou de ser ocupada. Escolha outra`); } }
 if(MESA) MODO="mesa"; else if(MODO==="mesa"||MODO==="balcao") MODO="entrega";
 if(!["entrega","retirada","mesa"].includes(MODO)) MODO="entrega";
 /* texto do jeito de receber (pedido, WhatsApp e acompanhamento) */
@@ -750,7 +765,7 @@ function abreBairros(v){ const l=$("#pBai"), ab=v===undefined?l.hidden:v; l.hidd
   if(ab){ const on=l.querySelector(".on"); if(on) l.scrollTop=on.offsetTop-l.offsetTop-90; setTimeout(()=>$("#bSel").scrollIntoView({behavior:"smooth",block:"start"}),30); } }
 const pfOk=()=>{ if(!PF.nome||(pedeTel()&&!PF.tel)) return false; if(MODO!=="entrega") return true; const L=achaLoc(PF.loc);
   return !!L&&locVale(L,PF.tipo)&&(!L.o||!!PF.baiO)&&(PF.tipo==="cond"?!!(PF.cond&&PF.bloco&&PF.apto):!!(PF.rua&&PF.num)); };
-function drawC(){ { const tn=$("#tNote"); if(tn) tn.style.display=(TAXA_CARTAO["Débito"]||TAXA_CARTAO["Crédito"])?"":"none"; }$$(".tdb").forEach(e=>e.textContent=String(TAXA_CARTAO["Débito"]).replace(".",",")); $$(".tcr").forEach(e=>e.textContent=String(TAXA_CARTAO["Crédito"]).replace(".",",")); $$("#modo .ck").forEach(b=>b.classList.toggle("on",b.dataset.v===MODO)); { const mb=$("#modo").closest(".blk"); if(mb&&!EDITP) mb.style.display=""; } $("#mesaBx").hidden=MODO!=="mesa"; if(MODO==="mesa"&&!$("#pMesa").value) $("#pMesa").value=MESA; 
+function drawC(){ { const tn=$("#tNote"); if(tn) tn.style.display=(TAXA_CARTAO["Débito"]||TAXA_CARTAO["Crédito"])?"":"none"; }$$(".tdb").forEach(e=>e.textContent=String(TAXA_CARTAO["Débito"]).replace(".",",")); $$(".tcr").forEach(e=>e.textContent=String(TAXA_CARTAO["Crédito"]).replace(".",",")); $$("#modo .ck").forEach(b=>b.classList.toggle("on",b.dataset.v===MODO)); { const mb=$("#modo").closest(".blk"); if(mb&&!EDITP) mb.style.display=""; } $("#mesaBx").hidden=MODO!=="mesa"; if(MODO==="mesa") drawMesas(); 
   { const okP=PAGS.filter(pagOk), vis=okP.length?okP:PAGS; if(PAG&&!vis.includes(PAG)) PAG=""; $$("#pag .ck").forEach(b=>{ b.style.display=vis.includes(b.dataset.v)?"":"none"; b.classList.toggle("on",b.dataset.v===PAG); }); const tn=$("#tNote"); if(tn&&!vis.includes("Débito")&&!vis.includes("Crédito")) tn.style.display="none"; } drawPix();
   $("label[for=pTel]").textContent=pedeTel()?"WhatsApp":"WhatsApp (opcional)";
   $("#trB").hidden=PAG!=="Dinheiro"; const r=pfOk()&&!EDIT; $("#pfF").style.display=r?"none":""; $("#endB").style.display=MODO==="entrega"?"":"none";
@@ -762,7 +777,8 @@ $("#geoB").onclick=()=>{ if(!navigator.geolocation){ $("#geoI").textContent="Seu
   ()=>{ $("#geoB").textContent="📍 Enviar minha localização"; $("#geoI").textContent="Tudo bem! Seguimos pelo endereço digitado."; },{enableHighAccuracy:true,timeout:15000}); };
 const er=el=>{ el.classList.remove("err"); void el.offsetWidth; el.classList.add("err"); el.focus?.(); };
 $("#send").onclick=()=>{ if(EDITP) return salvaEdicao(); if(!CART.length||!ABERTO) return; const r=$("#pfF").style.display==="none";
-  if(MODO==="mesa"){ const v=$("#pMesa").value.replace(/\D/g,""); if(!v){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#pMesa")); } if(!mesaExiste(String(+v))){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); er($("#pMesa")); aviso("⚠ Não existe mesa "+(+v)+". Confira o número na plaquinha."); return; } MESA=String(+v); }
+    if(MODO==="mesa"){ const erM=t=>{ drawMesas(); const z=$("#esMesas"); if(z){ z.scrollIntoView({behavior:"smooth",block:"center"}); er(z); } aviso(t); };
+    if(mesaQR()) MESA=MESA_QR; else if(!MESA||!mesaExiste(MESA)) return erM("🍽️ Escolha a sua mesa"); else if(!PEND&&mesaPresa(MESA)){ const k=MESA; MESA=""; return erM(`⚠ A mesa ${k} está ocupada. Escolha outra`); } }
   const p=r?{...PF}:{nome:$("#pNome").value.trim(),tel:$("#pTel").value.trim(),tipo:TIPO,cond:$("#pCond").value.trim(),rua:$("#pRua").value.trim(),num:$("#pNum").value.trim(),ref:$("#pRef").value.trim(),bloco:$("#pBloco").value.trim(),apto:$("#pApto").value.trim(),loc:LOC?LOC.n:"",baiO:$("#pBaiO").value.trim()};
   if(!r&&listaCond()) p.cond=LOC?LOC.n:"";
   if(!r){ if(!p.nome) return er($("#pNome")); if(pedeTel()&&p.tel.replace(/\D/g,"").length<10) return er($("#pTel"));
@@ -975,8 +991,8 @@ function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArra
 if(!/[?&]base=1/.test(location.search)){
   EDICOES.ouvirCardapio(m=>{ try{ aplicaMenu(m); }catch(e){ console.warn(e); } });
   EDICOES.ouvirFotos(f=>{ FOTOS=f||{}; try{ renderAll(); }catch(e){} });
-  let MESA_T=null;
-  EDICOES.ouvirMesas(l=>{ LMESAS=l; if(!MESA_QR) return; const ok=mesaExiste(MESA_QR), era=MODO==="mesa"; if(ok) MESA=MESA_QR;
+  let MESA_T=null; EDICOES.ouvirOcup(mudaOcup);
+  EDICOES.ouvirMesas(l=>{ LMESAS=l; if(!MESA_QR){ if(MODO==="mesa"&&$("#cart").classList.contains("show")) drawMesas(); return; } const ok=mesaExiste(MESA_QR), era=MODO==="mesa"; if(ok) MESA=MESA_QR;
     if(!ok&&era){ MODO=lsG("toplanche_modo")||"entrega"; if(MODO==="mesa") MODO="entrega"; } else if(ok&&!era) MODO="mesa";
     mesaBanner(); if($("#cart").classList.contains("show")) drawC(); else upd(); clearTimeout(MESA_T); if(ok) MESA_T=setTimeout(avisaChegada,2500); });
 }
@@ -1002,8 +1018,8 @@ $("#endB").onclick=e=>{ const t=e.target.closest("[data-tipo]");
 $("#pBai").onclick=e=>{ const b=e.target.closest("[data-bai]"); if(!b) return; e.stopPropagation(); LOC=achaLoc(b.dataset.bai); drawLoc(); abreBairros(false); upd();
   setTimeout(()=>{ const z=LOC&&LOC.o?$("#pBaiO"):ehCond()?$("#pCond"):$("#pRua"); z.scrollIntoView({behavior:"smooth",block:"center"}); if(!z.value) z.focus({preventScroll:true}); },60); };
 $("#pBaiO").oninput=e=>{ BAIO=e.target.value.trim(); upd(); };
-$("#modo").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ MODO=b.dataset.v; drawC(); if(MODO==="mesa"&&!$("#pMesa").value) setTimeout(()=>$("#pMesa").focus(),60); } };
-$("#pMesa").oninput=e=>{ const v=e.target.value.replace(/\D/g,""); if(v) MESA=String(+v); };
+$("#modo").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ MODO=b.dataset.v; drawC(); } };
+$("#mesaBx").onclick=e=>{ const b=e.target.closest("[data-esm]"); if(b&&!b.disabled){ MESA=b.dataset.esm; drawMesas(); } };
 $("#pag").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ PAG=b.dataset.v; drawC(); } };
 $("#pixB").onclick=e=>{ if(e.target.closest("#pixC")) copiaPix(); };
 

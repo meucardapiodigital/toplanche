@@ -62,8 +62,18 @@ const API = {
   },
   async salvarMesas(l) {
     const lista = l.map(String);
-    if (ON) return LJ.collection("config").doc("mesas").set({ lista, atualizado: Date.now() });
+    if (ON) return LJ.collection("config").doc("mesas").set({ lista, atualizado: Date.now() }, { merge: true });
     if (DEMO) return dSet("mesas", lista); semServidor();
+  },
+  /* mesas ocupadas agora (config/mesas.ocupadas): quem escreve é o painel; o cardápio só lê para não deixar escolher mesa ocupada */
+  ouvirOcup(cb) {
+    if (ON) return LJ.collection("config").doc("mesas").onSnapshot(s => cb(((s.exists && s.data().ocupadas) || []).map(String)), () => cb([]));
+    if (DEMO) return dSub("mesasOcup", [], cb); cb([]); return () => {};
+  },
+  async salvarOcup(l) {
+    const ocupadas = l.map(String);
+    if (ON) return LJ.collection("config").doc("mesas").set({ ocupadas, ocupadasEm: Date.now() }, { merge: true });
+    if (DEMO) return dSet("mesasOcup", ocupadas); semServidor();
   },
   async pedidos(a, b) {
     let l;
@@ -73,7 +83,7 @@ const API = {
   }
 };
 
-window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas };
+window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas, ouvirOcup: API.ouvirOcup };
 
 /* =====================================================================
    PAINEL DO DONO
