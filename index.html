@@ -677,7 +677,7 @@ $("#addB").onclick=()=>{ if(!ABERTO) return; let item;
 let MODO=lsG("toplanche_modo")||"entrega",PAG=lsG("toplanche_pag")||"",EDITP=null,EDIT=false,GEO=null,PF=lsG("toplanche_perfil")||{};
 /* ---- 🍽️ pedido pela mesa (QR Code da mesa abre index.html?mesa=5) ---- */
 const MESA_QR=(()=>{ const s=String(new URLSearchParams(location.search).get("mesa")||"").trim().replace(/^mesa\s*/i,""); return /^\d{1,3}$/.test(s)?String(+s):""; })();
-let MESA=MESA_QR;
+let MESA=MESA_QR, LMESAS=null; const mesaExiste=k=>LMESAS?LMESAS.includes(k):+k>=1&&+k<=10;
 if(MESA) MODO="mesa"; else if(MODO==="mesa"||MODO==="balcao") MODO="entrega";
 if(!["entrega","retirada","mesa"].includes(MODO)) MODO="entrega";
 /* texto do jeito de receber (pedido, WhatsApp e acompanhamento) */
@@ -749,7 +749,7 @@ $("#geoB").onclick=()=>{ if(!navigator.geolocation){ $("#geoI").textContent="Seu
   ()=>{ $("#geoB").textContent="📍 Enviar minha localização"; $("#geoI").textContent="Tudo bem! Seguimos pelo endereço digitado."; },{enableHighAccuracy:true,timeout:15000}); };
 const er=el=>{ el.classList.remove("err"); void el.offsetWidth; el.classList.add("err"); el.focus?.(); };
 $("#send").onclick=()=>{ if(EDITP) return salvaEdicao(); if(!CART.length||!ABERTO) return; const r=$("#pfF").style.display==="none";
-  if(MODO==="mesa"){ const v=$("#pMesa").value.replace(/\D/g,""); if(!v){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#pMesa")); } MESA=String(+v); }
+  if(MODO==="mesa"){ const v=$("#pMesa").value.replace(/\D/g,""); if(!v){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#pMesa")); } if(!mesaExiste(String(+v))){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); er($("#pMesa")); aviso("⚠ Não existe mesa "+(+v)+". Confira o número na plaquinha."); return; } MESA=String(+v); }
   const p=r?{...PF}:{nome:$("#pNome").value.trim(),tel:$("#pTel").value.trim(),tipo:TIPO,cond:$("#pCond").value.trim(),rua:$("#pRua").value.trim(),num:$("#pNum").value.trim(),ref:$("#pRef").value.trim(),bloco:$("#pBloco").value.trim(),apto:$("#pApto").value.trim(),loc:LOC?LOC.n:"",baiO:$("#pBaiO").value.trim()};
   if(!r){ if(!p.nome) return er($("#pNome")); if(pedeTel()&&p.tel.replace(/\D/g,"").length<10) return er($("#pTel"));
     if(MODO==="entrega"){ if(!TIPO){ $("#tipos").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#tipos")); }
@@ -927,10 +927,17 @@ function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArra
 if(!/[?&]base=1/.test(location.search)){
   EDICOES.ouvirCardapio(m=>{ try{ aplicaMenu(m); }catch(e){ console.warn(e); } });
   EDICOES.ouvirFotos(f=>{ FOTOS=f||{}; try{ renderAll(); }catch(e){} });
-  EDICOES.ouvirMesas(l=>{ if(!MESA_QR) return; const ok=!l||l.includes(MESA_QR), era=MODO==="mesa"; if(ok) MESA=MESA_QR;
+  let MESA_T=null;
+  EDICOES.ouvirMesas(l=>{ LMESAS=l; if(!MESA_QR) return; const ok=mesaExiste(MESA_QR), era=MODO==="mesa"; if(ok) MESA=MESA_QR;
     if(!ok&&era){ MODO=lsG("toplanche_modo")||"entrega"; if(MODO==="mesa") MODO="entrega"; } else if(ok&&!era) MODO="mesa";
-    mesaBanner(); if($("#cart").classList.contains("show")) drawC(); else upd(); });
+    mesaBanner(); if($("#cart").classList.contains("show")) drawC(); else upd(); clearTimeout(MESA_T); if(ok) MESA_T=setTimeout(avisaChegada,2500); });
 }
+/* abriu o QR Code da mesa: avisa o painel e a mesa já aparece ocupada. Só uma vez por leitura (recarregar a página não repete) */
+async function avisaChegada(){ const ch="toplanche_cheg_"+MESA_QR, agora=Date.now(); if(!ABERTO||MODO!=="mesa") return;
+  try{ if(sessionStorage.getItem(ch)||agora-(+localStorage.getItem(ch)||0)<45*6e4) return; sessionStorage.setItem(ch,"1"); localStorage.setItem(ch,String(agora)); }catch(e){ return; }
+  try{ await DB.criar({ loja:LOJA_ID, tipo:"chegada", alteraDe:"mesa-"+MESA_QR, num:novoNumero(), dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
+    cliente:{nome:"Mesa "+MESA_QR,tel:""}, modo:"mesa", mesa:MESA_QR, end:null, itens:[{n:"Cliente na mesa",det:[],q:1,p:0}], subtotal:0, taxa:0, taxaCartao:0, total:0, pag:"", troco:"", obs:"" }); }
+  catch(e){ console.warn("chegada",e); try{ sessionStorage.removeItem(ch); localStorage.removeItem(ch); }catch(x){} } }
 
 function show(s){ $$(".sheet").forEach(x=>x.classList.remove("show")); $(s).classList.add("show"); $("#ov").classList.add("show"); document.body.style.overflow="hidden"; document.body.classList.add("sheetOn"); $(s).scrollTop=0; }
 function hide(){ $$(".sheet").forEach(x=>x.classList.remove("show")); $("#sbar").classList.remove("show"); $("#ov").classList.remove("show"); document.body.style.overflow=""; document.body.classList.remove("sheetOn"); }
