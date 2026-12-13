@@ -410,9 +410,23 @@ const DIAS_S = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const PAGS_P = [["Pix", "Pix"], ["Débito", "Cartão de débito"], ["Crédito", "Cartão de crédito"], ["Dinheiro", "Dinheiro"]];
 const diaPag = (c, k, i) => { const d = c.pagDias && c.pagDias[k]; return !Array.isArray(d) || d.includes(i); };
 (() => { const s = document.createElement("style"); s.textContent = ".gpd{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:13px}.gpd th{font-weight:800;padding:4px 2px;text-align:center}.gpd td{padding:6px 2px;text-align:center;border-top:1px solid rgba(127,127,127,.25)}.gpd td:first-child{text-align:left;font-weight:700;white-space:nowrap;padding-right:6px}.gpd input{width:22px;height:22px;accent-color:#16a34a;margin:0}"; document.head.appendChild(s); })();
+/* ---------- temas do cardápio: Natal e Ano Novo (um por vez; muda na hora para todos os clientes) ---------- */
+const TEMAS_P = [["natal", "Tema de Natal", "Neve caindo ao fundo, luzinhas e o gorro do Papai Noel na logo."], ["anonovo", "Tema de Ano Novo", "Fogos e brilhos dourados ao fundo, cores de festa e chapéu de Ano Novo na logo."]];
+const temasHtml = at => `<div class="gtms">${TEMAS_P.map(([k, n, d]) => `<div class="gcard gtema${at === k ? " lig" : ""}"><span class="gtx"><h4>Tema do cardápio</h4><b>${n}</b><small>${d}</small></span>
+    <button type="button" class="dsp${at === k ? " lig" : ""}" data-tema="${k}" aria-pressed="${at === k}" aria-label="${n}"><u class="chv"><s></s></u><span>${at === k ? "Ligado" : "Desligado"}</span></button></div>`).join("")}</div>`;
+let temaIndo = false;
+async function mudaTema(k) {
+  if (naoPronto() || temaIndo) return; temaIndo = true; const n = TEMAS_P.find(x => x[0] === k)[1], novo = temaAtual() === k ? "" : k;
+  let ok = false; try { ok = await salvaTema(novo, novo ? n + " ligado no cardápio" : n + " desligado"); } finally { temaIndo = false; } if (!ok) return;
+  document.querySelectorAll("#glCorpo [data-tema]").forEach(b => { const l = b.dataset.tema === novo; b.classList.toggle("lig", l); b.setAttribute("aria-pressed", l); b.lastChild.textContent = l ? "Ligado" : "Desligado"; b.closest(".gtema").classList.toggle("lig", l); });
+}
+document.addEventListener("click", e => { const b = e.target.closest("#glCorpo [data-tema]"); if (b) mudaTema(b.dataset.tema); });
+(() => { const s = document.createElement("style"); s.textContent = ".gtms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:14px}.gtms .gcard{margin:0}.gtema{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.gtema .gtx{flex:1 1 200px}.gtema h4{margin:0 0 6px!important;color:var(--mu)!important;font-size:13px!important}.gtema b{display:block;font-size:16px}.gtema small{display:block;margin-top:3px;color:var(--mu);font-size:13px;line-height:1.45}.gtema .dsp{padding:12px 16px;font-size:14px;min-width:150px}"; document.head.appendChild(s); })();
+const temaAtual = () => ((M && M.config) || {}).tema || "";
+const salvaTema = (t, msg) => { const m = clone(M); m.config = { ...(m.config || {}), tema: t }; return salvaMenu(m, msg); };
 function abreLoja() {
   if (!M) { carregaBase().catch(() => {}); return; } const c = M.config || {};
-  $("#glCorpo").innerHTML = `<div class="lj">
+  $("#glCorpo").innerHTML = temasHtml(c.tema || "") + `<div class="lj">
     <div class="gcard"><h4>Contato e endereço</h4>
       <label for="glEnd">Endereço da loja</label><input id="glEnd" value="${esc(c.endereco || "")}" placeholder="Rua, número, bairro">
       <label for="glZap">WhatsApp que recebe os pedidos</label><input id="glZap" inputmode="tel" value="${esc(String(c.whatsapp || "").replace(/^55/, ""))}" placeholder="92 9 0000-0000">

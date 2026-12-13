@@ -440,7 +440,7 @@ const DB = (() => {
   else { DB.ouvirLoja=cb=>{ cb({}); return ()=>{}; }; DB.salvarAberto=async()=>{ throw new Error("offline"); }; } })();
 
 </script>
-<script src="gestao.js?v=1212"></script>
+<script src="temas.js?v=1" data-loja="top"></script><script src="gestao.js?v=1215"></script>
 <script>
 const SHEET_ID="";
 /* ======================= CONFIGURAÇÃO ======================= */
@@ -985,7 +985,7 @@ function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArra
   if(A(m.valoresPorcao)&&m.valoresPorcao.length) VALORES_PORCAO=m.valoresPorcao.map(Number).filter(v=>v>0); }
   if((+m.ver||0)>=MENU_VER&&A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC.o)?LOC:(LOC&&LOC_MAP[LOC.n])||achaLoc(PF.loc); }
   const c=m.config||{}; if(c.whatsapp) CONFIG.whatsapp=String(c.whatsapp).replace(/\D/g,""); if(c.endereco) CONFIG.endereco=c.endereco; if(c.feriado_hoje) CONFIG.feriado_hoje=c.feriado_hoje;
-  if(c.taxaDebito>=0) TAXA_CARTAO["Débito"]=+c.taxaDebito; if(c.taxaCredito>=0) TAXA_CARTAO["Crédito"]=+c.taxaCredito; AVISO=c.aviso||"";
+  if(c.taxaDebito>=0) TAXA_CARTAO["Débito"]=+c.taxaDebito; if(c.taxaCredito>=0) TAXA_CARTAO["Crédito"]=+c.taxaCredito; AVISO=c.aviso||""; window.TEMAS&&TEMAS.aplica(c.tema);   /* tema ligado no painel */
   CONFIG.pix=c.pix&&c.pix.chave?{chave:String(c.pix.chave).trim(),nome:c.pix.nome||"",banco:c.pix.banco||""}:null; PAG_DIAS=c.pagDias&&typeof c.pagDias==="object"?c.pagDias:null;
   renderAll(); setStatus(true,AVISO); if($("#cart").classList.contains("show")) drawC(); else upd(); }
 if(!/[?&]base=1/.test(location.search)){
