@@ -19,7 +19,9 @@ Está **online** desde 12/12/2026 (`MODO_DEMO = false`): os pedidos vão para o 
 Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/main/img`). Se mudar o cardápio no código, aumentar `MENU_VER` no `index.html` e no `gestao.js`.
 
 ## Confirmar com o dono
-- **Bairros e taxas são exemplo:** Grande Vitória R$ 5, São José R$ 8, Zumbi R$ 8, Armando Mendes R$ 10.
+- **Taxa de entrega pelo mapa (14/12/2026):** ver "Área de entrega no mapa" abaixo. A lista de bairros (Santa Etelvina R$ 7, Lago Azul R$ 10, Monte das Oliveiras R$ 12) só vale com o mapa desligado.
+- **Faixa "A confirmar":** 367 quadradinhos que não estavam escuros em nenhuma das 5 telas do iFood (provável faixa de 2 km, 3 km ou 3,5 km). Até o dono informar, a taxa ali sai "a combinar".
+- **0,5 km e 1 km ficaram R$ 6** (no iFood estavam R$ 5).
 - **Endereço:** está "Manaus · AM". Falta também a chave Pix. Tudo em Dados da loja.
 - **Pet 1L:** só Regente e Magistral, porque a arte lista Tuchaua apenas no 1,5L.
 - **Meio a meio:** cobra o preço do sabor mais caro no mesmo tamanho.
@@ -42,3 +44,13 @@ Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/m
 - Testado na loja real: pedido, status, pagamento, motoboy, desconto, loja fechada, item esgotado, preço, foto e exclusão. Pedidos de teste apagados.
 - **Regra de exclusão:** em `/lojas/{loja}/pedidos/{pedido}`, `allow delete` era `if false` para todas as lojas. Agora é `if loja == 'toplanche' && ehAdmin(loja)`. Nas outras lojas o botão Excluir continua recusado. A versão anterior está no histórico de Regras do console.
 - Os painéis das lojas dividem o login no mesmo navegador (mesmo endereço github.io): entrar em um desconecta o outro.
+
+## Área de entrega no mapa (14/12/2026)
+- Igual ao iFood: o mapa é dividido em quadradinhos de 0,001° (≈111 m) e cada um pertence a uma faixa com taxa e tempo. Dados em `area.js` (padrão) e, depois que o dono salvar, em `area` no cardápio salvo (Firebase).
+- Faixas copiadas das 5 telas do iFood da loja: 0,5 km R$ 6 (60 min) · 1 km R$ 6 (60) · 1,5 km R$ 7 (80) · 2,5 km R$ 10 (80) · 4 km R$ 12 (90) · "A confirmar" (a combinar).
+- Loja: 2X7V+P6 = -2.98569, -60.00694. Escala tirada da grade do iFood (20 px = 1 quadradinho); conferir no mapa do painel se a área bate com a do iFood.
+- **Cliente:** escolhe Entrega e Casa/Condomínio → o celular pede a localização → o alfinete cai na casa e a taxa aparece. Sem GPS, escreve rua e número e toca em "Achar meu endereço no mapa". Pode arrastar o alfinete. Fora da área não deixa enviar como entrega. Condomínio também vai pelo mapa (taxa da região).
+- **Painel:** Dados da loja › Área de entrega e taxas. 🎁 Entrega grátis (para todos ou a partir de um valor de pedido; o cliente vê "Faltam R$ X para a entrega sair grátis"), botões − R$ 1 / + R$ 1 em todas as faixas, taxa 0 = grátis só naquela faixa. Muda taxa e tempo de cada faixa, pinta quadradinhos (✏️), tira da área (🧽), muda o lugar da loja (🍔) e liga/desliga o mapa.
+- Mapa: Leaflet 1.9.4 em `lib/leaflet` (subir a pasta junto) + desenhos do OpenStreetMap. Busca de endereço: Nominatim (OpenStreetMap), grátis, sem chave. Em Manaus o OpenStreetMap tem poucos números de casa: muitas vezes acha só a rua e o cliente arrasta o alfinete.
+- O pedido leva o bairro e a faixa em `end.bairro` ("Santa Etelvina · faixa 1,5 km") e o ponto exato em `end.loc` (link do Google Maps para o motoboy).
+- A taxa é calculada no celular do cliente: confira o link da localização ao aceitar o pedido.
