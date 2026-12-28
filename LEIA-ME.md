@@ -54,3 +54,10 @@ Reenviar os arquivos alterados em `upload/main` (a pasta `img` vai por `upload/m
 - Mapa: Leaflet 1.9.4 em `lib/leaflet` (subir a pasta junto) + desenhos do OpenStreetMap. Busca de endereço: Nominatim (OpenStreetMap), grátis, sem chave. Em Manaus o OpenStreetMap tem poucos números de casa: muitas vezes acha só a rua e o cliente arrasta o alfinete.
 - O pedido leva o bairro e a faixa em `end.bairro` ("Santa Etelvina · faixa 1,5 km") e o ponto exato em `end.loc` (link do Google Maps para o motoboy).
 - A taxa é calculada no celular do cliente: confira o link da localização ao aceitar o pedido.
+
+## Robô do WhatsApp (28/12/2026)
+- Trazido do Tempero da Gatuxa e adaptado: tamanhos da pizza em botões, até 2 sabores, taxa pelo mapa (`area.js`).
+- Arquivos: `robo.js` (falas e passos), `zap.js` (conversas e ligação com o servidor), `conversas.js` (tela WhatsApp do painel), `comprovante.js`.
+- **Ainda não está ligado a um número.** `SERVIDOR` em `zap.js` está vazio; enquanto isso, os botões de WhatsApp do painel funcionam como antes.
+- Os botões clicáveis seguem os limites da API oficial da Meta (3 botões de 20 letras, lista de 10 linhas).
+- Se mudar as partes do cardápio (`SEC` no `gestao.js`), mudar também `SECOES` no `robo.js`.

@@ -446,7 +446,7 @@ const DB = (() => {
   else { DB.ouvirLoja=cb=>{ cb({}); return ()=>{}; }; DB.salvarAberto=async()=>{ throw new Error("offline"); }; } })();
 
 </script>
-<script src="area.js?v=3"></script><script src="temas.js?v=1" data-loja="top"></script><script src="gestao.js?v=1217"></script>
+<script src="area.js?v=3"></script><script src="temas.js?v=1" data-loja="top"></script><script src="gestao.js?v=1228"></script>
 <script>
 const SHEET_ID="";
 /* ======================= CONFIGURAÇÃO ======================= */
@@ -696,6 +696,7 @@ $("#addB").onclick=()=>{ if(!ABERTO) return; let item;
 
 /* ======================= carrinho ======================= */
 let MODO=lsG("toplanche_modo")||"entrega",PAG=lsG("toplanche_pag")||"",EDITP=null,EDIT=false,GEO=null,PF=lsG("toplanche_perfil")||{};
+{ const z=new URLSearchParams(location.hash.slice(1)), t=(z.get("z")||"").replace(/\D/g,""), n=(z.get("n")||"").slice(0,40); if(t&&!PF.tel) PF.tel=fmtTel(t.length>11?t:"55"+t); if(n&&!PF.nome) PF.nome=n; }   /* link enviado pelo robô: já traz o nome e o número de quem chamou */
 /* ---- 🍽️ pedido pela mesa (QR Code da mesa abre index.html?mesa=5) ---- */
 const MESA_QR=(()=>{ const s=String(new URLSearchParams(location.search).get("mesa")||"").trim().replace(/^mesa\s*/i,""); return /^\d{1,3}$/.test(s)?String(+s):""; })();
 let MESA=MESA_QR, LMESAS=null; const mesaExiste=k=>LMESAS?LMESAS.includes(k):+k>=1&&+k<=10;
